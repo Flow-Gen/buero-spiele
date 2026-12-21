@@ -229,54 +229,180 @@ function countSolutions(n,reg,limit){
   return {count,first};
 }
 // Menschliche Schwierigkeit: Technik-Stufen (1 einfach, 2 Gruppen-Schluss, 3 Probe-Annahme)
-function rate(n,reg){
-  const N=n*n,cand=new Uint8Array(N).fill(1),R=i=>Math.floor(i/n),C=i=>i%n;
-  const sol=[];let score=0,steps=[0,0,0,0],placed=new Set();
-  function kill(i){cand[i]=0}
-  function place(i){ // returns false if contradiction
-    for(let j=0;j<N;j++){if(j===i)continue;
-      if(R(j)===R(i)||C(j)===C(i)||reg[j]===reg[i]||(Math.abs(R(j)-R(i))<2&&Math.abs(C(j)-C(i))<2))cand[j]=0}
-    placed.add(i);return true}
-  function units(){const u=[];for(let r=0;r<n;r++)u.push([...Array(n).keys()].map(c=>r*n+c));for(let c=0;c<n;c++)u.push([...Array(n).keys()].map(r=>r*n+c));for(let g=0;g<n;g++){const a=[];for(let i=0;i<N;i++)if(reg[i]===g)a.push(i);u.push(a)}return u}
-  const U=units();
-  const hasPlaced=u=>u.some(i=>placed.has(i));
-  function stuckOrDone(){return placed.size===n}
-  function lvl1(){let ch=false;for(const u of U){if(hasPlaced(u))continue;const c=u.filter(i=>cand[i]);if(c.length===1){place(c[0]);ch=true;steps[1]++;}}return ch}
-  function lvl2(){ // k Einheiten eines Typs liegen komplett in k Einheiten eines anderen Typs
-    const rows=U.slice(0,n),cols=U.slice(n,2*n),regs=U.slice(2*n);const sets=[[regs,rows],[regs,cols],[rows,regs],[cols,regs]];
-    for(let k=1;k<=3;k++)for(const [A,B] of sets){
-      const idx=A.map((u,a)=>a).filter(a=>!hasPlaced(A[a]));
-      const comb=(arr,k)=>k===0?[[]]:arr.flatMap((x,i)=>comb(arr.slice(i+1),k-1).map(r=>[x,...r]));
-      for(const sel of comb(idx,k)){
-        const cells=sel.flatMap(a=>A[a].filter(i=>cand[i]));if(!cells.length)continue;
-        const bs=new Set();for(const i of cells){const b=B.findIndex(u=>u.includes(i));bs.add(b)}
-        if(bs.size===k){let ch=false;for(const b of bs)for(const i of B[b])if(cand[i]&&!cells.includes(i)){cand[i]=0;ch=true}if(ch){steps[2]++;return true}}
-      }}
-    return false}
-  function snapshot(){return [cand.slice(),new Set(placed)]}
-  function propagate(c,p){ // einfaches Durchrechnen für Probe-Annahme; true=Widerspruch
-    const sc=cand,sp=placed;
-    return false}
-  let guard=0;
-  while(!stuckOrDone()&&guard++<400){
-    if(lvl1())continue;
-    if(lvl2())continue;
-    break;
+// Logik-Löser für das Sitzordnungs-Spiel. Jeder Schritt hat einen Namen, eine Stufe und eine Erklärung.
+// Logik-Löser für das Sitzordnungs-Spiel. Jeder Schritt hat einen Namen, eine Stufe und eine Erklärung.
+(function(root){
+"use strict";
+const TEAMS=["Orange","Grün","Blau","Gelb","Lila","Pink","Türkis","Beige","Hellgrün","Rot","Braun","Grau"];
+const TIER={single:1,regLine:2,lineReg:2,nachbar:2,vorausschau:2,sub:3,probe:5};
+
+function make(n,reg){
+  const N=n*n,rows=[],cols=[],regs=[];
+  for(let r=0;r<n;r++)rows.push({kind:"row",idx:r,cells:[]});
+  for(let c=0;c<n;c++)cols.push({kind:"col",idx:c,cells:[]});
+  for(let g=0;g<n;g++)regs.push({kind:"reg",idx:g,cells:[]});
+  for(let i=0;i<N;i++){rows[(i/n)|0].cells.push(i);cols[i%n].cells.push(i);regs[reg[i]].cells.push(i)}
+  return{n,N,reg,rows,cols,regs,all:[...rows,...cols,...regs]};
+}
+const rowOf=(B,i)=>(i/B.n)|0, colOf=(B,i)=>i%B.n;
+const fresh=B=>({cand:new Uint8Array(B.N).fill(1),qs:[]});
+const clone=st=>({cand:st.cand.slice(),qs:st.qs.slice()});
+const live=(st,cells)=>cells.filter(j=>st.cand[j]);
+const hasQ=(st,cells)=>st.qs.some(q=>cells.includes(q));
+const ulabel=u=>u.kind==="row"?`Reihe ${u.idx+1}`:u.kind==="col"?`Spalte ${u.idx+1}`:`Team ${TEAMS[u.idx]||(u.idx+1)}`;
+const cellLabel=(B,i)=>`Reihe ${rowOf(B,i)+1}, Spalte ${colOf(B,i)+1}`;
+const mk=(tech,name,o)=>Object.assign({tech,tier:TIER[tech],name,queen:null,cells:[],elim:[],text:""},o);
+
+function place(B,st,i,noNb){
+  st.qs.push(i);
+  const ri=rowOf(B,i),ci=colOf(B,i),g=B.reg[i];
+  for(let j=0;j<B.N;j++){
+    if(!st.cand[j])continue;
+    const rj=rowOf(B,j),cj=colOf(B,j);
+    if(rj===ri||cj===ci||B.reg[j]===g||(!noNb&&Math.abs(rj-ri)<2&&Math.abs(cj-ci)<2))st.cand[j]=0;
   }
-  return {solved:stuckOrDone(),steps};
+  st.cand[i]=0;
+}
+function victim(B,st){
+  for(const u of B.all)if(!hasQ(st,u.cells)&&!live(st,u.cells).length)return u;
+  return null;
+}
+const valid=(B,st)=>!victim(B,st);
+function applyStep(B,st,s){
+  if(s.queen!=null)place(B,st,s.queen,false);
+  else for(const j of s.elim)st.cand[j]=0;
+}
+function combos(arr,k){
+  if(k===0)return[[]];
+  const out=[];
+  for(let i=0;i<=arr.length-k;i++)for(const rest of combos(arr.slice(i+1),k-1))out.push([arr[i],...rest]);
+  return out;
+}
+function subset(B,st,A,aOf,K,keyOf,genRegs){
+  const cand=A.filter(a=>!hasQ(st,a.cells)&&live(st,a.cells).length);
+  for(let k=2;k<=3;k++)for(const sel of combos(cand,k)){
+    const L=sel.flatMap(a=>live(st,a.cells));
+    const keys=[...new Set(L.map(keyOf))];
+    if(keys.length!==k)continue;
+    const ids=new Set(sel.map(a=>a.idx));
+    const elim=keys.flatMap(key=>K[key].cells).filter(j=>st.cand[j]&&!ids.has(aOf(j)));
+    if(!elim.length)continue;
+    const an=sel.map(ulabel).join(" und "), kn=keys.map(key=>ulabel(K[key])).join(" und ");
+    const text=genRegs
+      ?`Die ${k} Teams ${an} haben ihre freien Felder zusammen nur in ${kn}. Diese ${k} Reihen gehören also schon zu diesen Teams. Alle anderen Felder dort fallen weg.`
+      :`${an} haben ihre freien Felder zusammen nur in ${kn}. Diese ${k} Teams gehören also schon zu diesen Reihen. Alle anderen Felder dort fallen weg.`;
+    return mk("sub","Gruppen-Schluss",{cells:L,elim,text});
+  }
+  return null;
 }
 
+function findStep(B,st,maxTier){
+  for(const u of B.all){
+    if(hasQ(st,u.cells))continue;
+    const L=live(st,u.cells);
+    if(L.length===1)return mk("single","Einziges Feld",{queen:L[0],cells:[L[0]],
+      text:`In ${ulabel(u)} bleibt nur ${cellLabel(B,L[0])} frei. Dort muss ein Mitarbeiter hin.`});
+  }
+  if(maxTier<2)return null;
+  for(const g of B.regs){
+    if(hasQ(st,g.cells))continue;
+    const L=live(st,g.cells);
+    if(!L.length)continue;
+    for(const [lines,key] of [[B.rows,rowOf],[B.cols,colOf]]){
+      const ks=[...new Set(L.map(j=>key(B,j)))];
+      if(ks.length!==1)continue;
+      const line=lines[ks[0]];
+      if(hasQ(st,line.cells))continue;
+      const elim=live(st,line.cells).filter(j=>B.reg[j]!==g.idx);
+      if(elim.length)return mk("regLine",lines===B.rows?"Gebiet in einer Reihe":"Gebiet in einer Spalte",{cells:L,elim,
+        text:`Alle freien Felder von ${ulabel(g)} liegen in ${ulabel(line)}. Also darf ${ulabel(line)} außerhalb von ${ulabel(g)} nichts mehr belegen.`});
+    }
+  }
+  for(const [lines,key] of [[B.rows,rowOf],[B.cols,colOf]]){
+    for(const line of lines){
+      if(hasQ(st,line.cells))continue;
+      const L=live(st,line.cells);
+      if(!L.length)continue;
+      const gs=[...new Set(L.map(j=>B.reg[j]))];
+      if(gs.length!==1)continue;
+      const g=B.regs[gs[0]];
+      const elim=live(st,g.cells).filter(j=>key(B,j)!==line.idx);
+      if(elim.length)return mk("lineReg",lines===B.rows?"Reihe in einem Gebiet":"Spalte in einem Gebiet",{cells:L,elim,
+        text:`Alle freien Felder von ${ulabel(line)} liegen in ${ulabel(g)}. Also darf ${ulabel(g)} außerhalb von ${ulabel(line)} keinen Platz mehr nutzen.`});
+    }
+  }
+  for(let x=0;x<B.N;x++){
+    if(!st.cand[x])continue;
+    const s2=clone(st);place(B,s2,x,false);
+    if(valid(B,s2))continue;
+    const s3=clone(st);place(B,s3,x,true);
+    const vic=victim(B,s2);
+    if(valid(B,s3))return mk("nachbar","Nachbarn sperren",{elim:[x],cells:[x,...vic.cells],
+      text:`Wenn hier ein Mitarbeiter sitzt, berührt er alle freien Felder von ${ulabel(vic)}. Dort bliebe dann keiner mehr übrig. Also kommt er hier nicht hin.`});
+    return mk("vorausschau","Vorausschau",{elim:[x],cells:[x,...vic.cells],
+      text:`Wenn hier ein Mitarbeiter sitzt, bleibt ${ulabel(vic)} ohne freies Feld. Also kommt er hier nicht hin.`});
+  }
+  if(maxTier<3)return null;
+  return subset(B,st,B.regs,j=>B.reg[j],B.rows,j=>rowOf(B,j),true)
+      ||subset(B,st,B.regs,j=>B.reg[j],B.cols,j=>colOf(B,j),true)
+      ||subset(B,st,B.rows,j=>rowOf(B,j),B.regs,j=>B.reg[j],false)
+      ||subset(B,st,B.cols,j=>colOf(B,j),B.regs,j=>B.reg[j],false);
+}
+
+function probe(B,st){
+  for(let x=0;x<B.N;x++){
+    if(!st.cand[x])continue;
+    const s2=clone(st);place(B,s2,x,false);
+    for(let it=0;it<B.N*2;it++){
+      if(!valid(B,s2)||s2.qs.length===B.n)break;
+      const s=findStep(B,s2,4);
+      if(!s)break;
+      applyStep(B,s2,s);
+    }
+    if(!valid(B,s2)){
+      const vic=victim(B,s2);
+      return mk("probe","Annahme prüfen",{elim:[x],cells:[x,...vic.cells],
+        text:`Angenommen, hier sitzt ein Mitarbeiter. Dann lassen sich die übrigen Felder Schritt für Schritt nicht mehr besetzen: ${ulabel(vic)} bleibt ohne Platz. Also kommt er hier nicht hin.`});
+    }
+  }
+  return null;
+}
+
+function rate(n,reg){
+  const B=make(n,reg),st=fresh(B),steps=[],counts={};let maxTier=0;
+  while(st.qs.length<n&&steps.length<400){
+    const s=findStep(B,st,4)||probe(B,st);
+    if(!s)break;
+    steps.push(s);counts[s.tech]=(counts[s.tech]||0)+1;maxTier=Math.max(maxTier,s.tier);
+    applyStep(B,st,s);
+  }
+  return{solved:st.qs.length===n,steps,counts,maxTier};
+}
+
+// Nächster Denkschritt aus dem Stand, den der Spieler schon richtig gelegt hat.
+function nextHint(n,reg,correctQueens){
+  const B=make(n,reg),st=fresh(B);
+  for(const q of correctQueens){place(B,st,q,false);if(!valid(B,st))return null}
+  if(st.qs.length===n)return null;
+  return findStep(B,st,4)||probe(B,st);
+}
+
+root.Logic={make,rate,nextHint,findStep,TEAMS,ulabel,cellLabel};
+})(typeof window!=="undefined"?window:globalThis);
 
 function pickLevel(lv){
-  // Alle Rätsel sind ohne Raten lösbar. Die Stufe bestimmt, wie viele Gruppen-Schlüsse man braucht.
-  const n=lv===9?7:lv,want=lv===5?[0,1]:lv===7?[1,2]:[4,99];
-  let best=null,bs=-1;
-  for(let k=0;k<(lv===9?600:200);k++){
-    const g=generate(n),q=rate(n,g.reg);
+  // Stufe = welche Techniken ein Rätsel braucht. Der Generator sucht, bis das Rätsel passt.
+  const n=lv===9?7:lv;
+  const fits=r=>{const c=r.counts,lines=(c.regLine||0)+(c.lineReg||0);
+    if(lv===5)return r.maxTier<=2;
+    if(lv===7)return r.maxTier===2&&(c.nachbar||0)>=1&&lines>=2;
+    return r.maxTier>=3};
+  let best=null,bt=-1;
+  for(let k=0;k<600;k++){
+    const g=generate(n),q=Logic.rate(n,g.reg);
     if(!q.solved)continue;
-    const st=q.steps[2];
-    if(st>=want[0]&&st<=want[1])return g;
-    if(st>bs){bs=st;best=g}
+    if(fits(q))return g;
+    if(q.maxTier>bt){bt=q.maxTier;best=g}
   }
   return best||generate(n);
 }
@@ -323,13 +449,13 @@ let db=null,saving=false,again=false;
 function stamp(){const d=new Date(),p=x=>String(x).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 function fresh(lv){
   const n=lv===9?7:lv,g=pickLevel(lv);
-  S={n,lv,reg:g.reg,sol:g.sol,cells:new Array(n*n).fill(0),t:0,hints:3,done:false,
+  S={n,lv,reg:g.reg,sol:g.sol,cells:new Array(n*n).fill(0),t:0,hintsUsed:0,mentor:null,done:false,
      run:{game:"sitz",id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:lv,size:n,started:stamp(),moves:0,undos:0,clears:0,conflicts:0,firstConflictAt:null,solved:false,abandoned:false,stars:0,t:0,hints:0,width:innerWidth}};
   undo=[];
 }
 function runData(){
   const r=S.run,sizes=new Array(S.n).fill(0);S.reg.forEach(g=>sizes[g]++);
-  return {...r,t:S.t,hints:3-S.hints,placed:S.cells.filter(v=>v===2).length,singles:sizes.filter(s=>s===1).length,sizes:sizes.join(","),reg:S.reg.join(""),sol:S.sol.join(""),saved:stamp()};
+  return {...r,t:S.t,hints:S.hintsUsed,placed:S.cells.filter(v=>v===2).length,singles:sizes.filter(s=>s===1).length,sizes:sizes.join(","),reg:S.reg.join(""),sol:S.sol.join(""),saved:stamp()};
 }
 window.fbRun=()=>{try{return runData()}catch(e){return{}}};
 async function saveRun(){
@@ -379,8 +505,8 @@ function status(){
   const {ps,bad}=conflicts();
   const live=S.lv===5;
   if(live)for(const i of bad)$("c"+i)?.classList.add("bad");
-  $("hint").textContent=`Mentor fragen (${S.hints})`;
-  $("hint").disabled=S.hints<=0||S.done;
+  $("hint").textContent="Mentor fragen";
+  $("hint").disabled=S.done;
   $("undo").disabled=!undo.length||S.done;
   if(S.run){const now=bad.size>0;if(now&&!S.run.inConflict){S.run.conflicts++;if(S.run.firstConflictAt==null)S.run.firstConflictAt=S.t}S.run.inConflict=now}
   if(bad.size&&live){msg.textContent="Da gibt es Streit: Reihe, Spalte, Team oder Nachbarn.";msg.className="msg bad";}
@@ -466,21 +592,36 @@ $("new").onclick=()=>newGame(S.lv);
 $("wnext").onclick=()=>newGame(S.lv);
 $("wup").onclick=()=>newGame(S.lv===5?7:9);
 for(const b of document.querySelectorAll("#lv button"))b.onclick=()=>newGame(+b.dataset.n);
-let armed=null;
+function mentorStep(){
+  const n=S.n,good=[];
+  S.cells.forEach((v,i)=>{if(v===2&&S.sol[Math.floor(i/n)]===i%n)good.push(i)});
+  return Logic.nextHint(n,S.reg,good);
+}
+function markCells(list){list.forEach(i=>$("c"+i)?.classList.add("hint"))}
 $("hint").onclick=()=>{
-  if(S.hints<=0||S.done)return;
-  if(!armed){$("hint").textContent="Wirklich? Nochmal tippen";armed=setTimeout(()=>{armed=null;$("hint").textContent=`Mentor fragen (${S.hints})`},3000);return}
-  clearTimeout(armed);armed=null;
-  const n=S.n;let target=-1,text="";
+  if(S.done)return;
+  const n=S.n;
   const wrong=S.cells.findIndex((v,i)=>v===2&&S.sol[Math.floor(i/n)]!==i%n);
-  if(wrong>=0){setCell(wrong,1);target=wrong;text="Mentor: „Der da sitzt falsch. Ich hab mal ein Kreuz gemacht.“";}
-  else{
+  if(wrong>=0){setCell(wrong,1);S.hintsUsed++;render();msg.textContent="Mentor: „Der da sitzt falsch. Ich hab mal ein Kreuz gemacht.“";msg.className="msg";return}
+  const st=mentorStep();
+  if(!st){ // Notfall: kein Denkschritt mehr gefunden, dann das Feld zeigen
     const rows=[...Array(n).keys()].filter(r=>S.cells[r*n+S.sol[r]]!==2);
     const r=rows[Math.floor(Math.random()*rows.length)];
-    if(r!==undefined){target=r*n+S.sol[r];setCell(target,2);text="Mentor: „Hier würde ich jemanden hinsetzen. Sag aber nicht, dass es von mir kommt.“";}
+    if(r!==undefined){setCell(r*n+S.sol[r],2);S.hintsUsed++;render();msg.textContent="Mentor: „Hier setz ich jemanden hin.“";msg.className="msg"}
+    return;
   }
-  S.hints--;render();
-  if(target>=0&&!S.done){$("c"+target).classList.add("hint");msg.textContent=text;msg.className="msg";}
+  const key=st.tech+":"+(st.queen!=null?st.queen:st.elim.join(","));
+  const m=S.mentor&&S.mentor.key===key?S.mentor:{key,stage:0};
+  m.stage++;S.mentor=m;S.hintsUsed++;
+  const targets=st.queen!=null?[st.queen]:st.cells;
+  if(m.stage===1){render();msg.textContent=`Mentor, Stufe 1: Welche Technik passt? Probier es mal mit „${st.name}“.`;msg.className="msg"}
+  else if(m.stage===2){render();markCells(targets);msg.textContent="Mentor, Stufe 2: Schau dir die markierten Felder an.";msg.className="msg"}
+  else if(m.stage===3){render();markCells(targets);msg.textContent="Mentor, Stufe 3: "+st.text;msg.className="msg"}
+  else{
+    if(st.queen!=null)setCell(st.queen,2);else for(const j of st.elim)if(S.cells[j]===0)setCell(j,1);
+    S.mentor=null;render();
+    msg.textContent=st.queen!=null?"Mentor, Stufe 4: Das Feld ist gesetzt.":"Mentor, Stufe 4: Die Felder sind mit Kreuz markiert.";msg.className="msg";
+  }
 };
 document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();$("undo").click()}
