@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting-Tetris</title>
+<meta name="claude:search" content="Meeting-Tetris ist ein Puzzle im Büro-Look: Termine verschiedener Länge müssen lückenlos in eine Kalenderwoche passen, ohne Doppelbuchung. Feste Blocker wie Mittag oder Weihnachtsfeier sind schon eingetragen.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#121816,#eef3f1);--soft:light-dark(#5b6763,#a9b5b1);--band:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--line:light-dark(#e3e8e6,#26302d);--card:light-dark(#f4f7f6,#18201e);--cell:light-dark(#ffffff,#121a18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:600 15px/1 Inter,system-ui,sans-serif;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--band);color:#fff;padding:16px max(5vw,16px) 18px}
+header .in{max-width:640px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+header a{color:var(--lime);font-weight:600;text-decoration:none;display:inline-block;margin-bottom:4px}
+header h1{font-size:clamp(30px,6vw,46px)}
+header p{margin:4px 0 0;color:var(--lime);max-width:54ch}
+.lvl{font:700 18px/1 "Inter Tight",sans-serif;background:var(--lime);color:var(--band);padding:12px 16px;border-radius:10px}
+main{max-width:640px;margin:0 auto;padding:16px max(4vw,12px) 90px}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px;color:var(--soft)}
+.bar b{color:var(--ink)}
+#cal{display:grid;gap:2px;background:var(--line);border:2px solid var(--line);border-radius:12px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#cal .hd{background:var(--card);font:600 13px/1 Inter,sans-serif;text-align:center;padding:8px 0;color:var(--soft)}
+#cal .tm{background:var(--card);font-size:12px;color:var(--soft);text-align:right;padding:4px 6px 0 0}
+#cal .c{background:var(--cell);border:0;border-radius:0;min-height:42px;padding:0}
+#cal .c.ok{background:light-dark(#eef8de,#1b2a1c)}
+#cal .bl{display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.2;color:var(--soft);background:repeating-linear-gradient(45deg,var(--card) 0 6px,var(--line) 6px 8px);padding:2px}
+.m{border:0;border-radius:8px;margin:1px;color:#121816;font:600 12px/1.2 Inter,sans-serif;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;hyphens:auto;overflow-wrap:anywhere;overflow:hidden;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);z-index:1;min-height:0}
+.m.pop{animation:pop .25s}
+@keyframes pop{from{transform:scale(.85)}}
+#tray{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;background:var(--card);border-radius:12px;min-height:70px}
+#tray .m{margin:0;font-size:11px}
+#tray .m.sel{outline:3px solid var(--coral);outline-offset:2px}
+#tray:empty::after{content:"Alles eingeplant.";color:var(--soft);font-size:14px}
+.tools{display:flex;gap:8px;margin-top:12px}
+.tools button{flex:1;background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.hint{font-size:14px;color:var(--soft);margin:10px 0 0}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#win{position:fixed;inset:0;background:rgba(0,30,25,.6);display:none;place-items:center;padding:16px;z-index:20}
+#win.on{display:grid}
+#win>div{background:#fff;color:#121816;border-radius:16px;padding:22px;max-width:360px;width:100%;text-align:center}
+#win h2{font-size:28px;margin-bottom:6px}
+#win .st{font-size:34px;letter-spacing:4px}
+#win button{width:100%;margin-top:14px;background:var(--band);color:#fff;border:0;font-size:16px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div><a href="index.html">← Zur Übersicht</a><h1>Meeting-Tetris</h1><p>Die Woche vor Weihnachten. Alle Termine müssen rein, ohne Lücke und ohne Doppelbuchung.</p></div>
+  <div class="lvl" id="lvl">Woche 1</div>
+</div></header>
+<main>
+  <div class="bar"><span>Offen: <b id="left">0</b> Termine</span><span>Zeit: <b id="time">0:00</b></span></div>
+  <div id="cal" role="grid" aria-label="Kalenderwoche"></div>
+  <div id="tray" aria-label="Termine zum Einplanen"></div>
+  <div class="tools"><button id="undo">↶ Rückgängig</button><button id="reset">Woche leeren</button></div>
+  <p class="hint" id="hint">Tippe einen Termin an und dann die Stelle im Kalender. Breite = Tage, Höhe = Stunden. Tippe einen eingeplanten Termin an, um ihn zurückzulegen.</p>
+</main>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wt"><div>
+  <h2 id="wt">Woche steht!</h2><div class="st" id="stars"></div><p id="wtx"></p>
+  <button id="next">Nächste Woche</button>
+</div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DAYS=["Mo","Di","Mi","Do","Fr"];
+const LV=[{d:3,h:4,b:0,mw:2,mh:2},{d:5,h:4,b:1,mw:2,mh:2},{d:5,h:5,b:2,mw:3,mh:2},{d:5,h:6,b:2,mw:3,mh:3},{d:5,h:7,b:3,mw:3,mh:3},{d:5,h:8,b:4,mw:3,mh:4}];
+const BLOCK=["Mittag","Arzt","Weihnachts­feier 🎄","Urlaub 🏝","Zahnarzt","Kita","Glühwein ☕"];
+const COL=["#f6b38e","#9ec5ef","#cdb4ec","#f3d77a","#a8dcb5","#f4a6b8","#9fe0dc"];
+const NAMES={s:["Stand-up","1:1 mit Chef","Kurzer Call","Kaffee-Sync","Wichtel-Los"],t:["Jour fixe","Teammeeting","Feier-Orga","Kundencall","Review"],T:["Budget­planung","Strategie-Runde","Jahres­gespräch"],w:["Schulung","Messe","Roadshow","Audit"],W:["Workshop","Offsite","Jahres­abschluss","Weihnachts­markt-Ausflug"]};
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const stamp=()=>new Date().toISOString();
+let S=null,tick=null;
+
+function gen(cfg){
+  for(let t=0;t<300;t++){
+    const occ=Array.from({length:cfg.h},()=>Array(cfg.d).fill(0)),blocks=[],ps=[];
+    for(let i=0;i<cfg.b;i++){const r=rnd(cfg.h),c=rnd(cfg.d);if(!occ[r][c]){occ[r][c]=1;blocks.push({r,c,n:pick(BLOCK)})}}
+    for(let r=0;r<cfg.h;r++)for(let c=0;c<cfg.d;c++){
+      if(occ[r][c])continue;
+      let w=1+rnd(cfg.mw),h=1+rnd(cfg.mh);
+      const free=(w,h)=>{if(c+w>cfg.d||r+h>cfg.h)return false;for(let y=r;y<r+h;y++)for(let x=c;x<c+w;x++)if(occ[y][x])return false;return true};
+      while(!free(w,h)){if(w>=h&&w>1)w--;else if(h>1)h--;else w--}
+      for(let y=r;y<r+h;y++)for(let x=c;x<c+w;x++)occ[y][x]=1;
+      ps.push({w,h,sr:r,sc:c});
+    }
+    const ones=ps.filter(p=>p.w*p.h==1).length;
+    if(ps.length>=3&&ones<=Math.ceil(ps.length/5)){
+      ps.forEach((p,i)=>{p.id=i;p.col=COL[i%COL.length];p.n=pick(p.w>1?(p.h>1?NAMES.W:NAMES.w):p.h==1?NAMES.s:p.h==2?NAMES.t:NAMES.T)});
+      for(let i=ps.length-1;i>0;i--){const j=rnd(i+1);[ps[i],ps[j]]=[ps[j],ps[i]]}
+      return {blocks,ps};
+    }
+  }
+}
+
+function start(n){
+  const cfg=LV[Math.min(n,LV.length)-1]||LV[0];
+  const g=gen(n>LV.length?{...cfg,b:5}:cfg);
+  S={n,cfg,blocks:g.blocks,ps:g.ps,place:{},hist:[],sel:null,t0:0,t:0,moves:0,removed:0,done:false,
+     run:{game:"kalender",id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,level:n,pieces:g.ps.length,started:stamp(),solved:false,abandoned:false,stars:0,t:0}};
+  clearInterval(tick);$("time").textContent="0:00";$("win").classList.remove("on");
+  $("lvl").textContent="Woche "+n;render();
+}
+function grid(){
+  const {d,h}=S.cfg,o=Array.from({length:h},()=>Array(d).fill(-1));
+  S.blocks.forEach(b=>o[b.r][b.c]=-2);
+  for(const id in S.place){const p=S.ps.find(q=>q.id==id),a=S.place[id];for(let y=a.r;y<a.r+p.h;y++)for(let x=a.c;x<a.c+p.w;x++)o[y][x]=+id}
+  return o;
+}
+function fits(o,p,r,c){if(r<0||c<0||r+p.h>S.cfg.h||c+p.w>S.cfg.d)return false;for(let y=r;y<r+p.h;y++)for(let x=c;x<c+p.w;x++)if(o[y][x]!=-1)return false;return true}
+function mEl(p,tray){
+  const e=document.createElement("button");e.className="m";e.style.background=p.col;e.textContent=p.n;
+  e.setAttribute("aria-label",p.n+", "+p.w+(p.w>1?" Tage":" Tag")+", "+p.h+(p.h>1?" Stunden":" Stunde"));
+  if(tray){e.style.width=(p.w*54)+"px";e.style.height=(p.h*30)+"px";if(S.sel===p.id)e.classList.add("sel");
+    e.onclick=()=>{S.sel=S.sel===p.id?null:p.id;render()}}
+  return e;
+}
+function render(){
+  const {d,h}=S.cfg,cal=$("cal"),o=grid(),sel=S.ps.find(p=>p.id===S.sel);
+  cal.style.gridTemplateColumns="44px repeat("+d+",minmax(0,1fr))";cal.innerHTML="";
+  const add=(e,r,c,w=1,hh=1)=>{e.style.gridRow=(r+2)+"/span "+hh;e.style.gridColumn=(c+2)+"/span "+w;cal.appendChild(e)};
+  const hd=document.createElement("div");hd.className="hd";add(hd,-1,-1);
+  for(let c=0;c<d;c++){const e=document.createElement("div");e.className="hd";e.textContent=DAYS[c];add(e,-1,c)}
+  for(let r=0;r<h;r++){
+    const t=document.createElement("div");t.className="tm";t.textContent=(9+r)+":00";add(t,r,-1);
+    for(let c=0;c<d;c++){
+      if(o[r][c]==-2)continue;
+      const e=document.createElement("button");e.className="c";e.setAttribute("aria-label",DAYS[c]+" "+(9+r)+" Uhr");
+      if(sel&&fits(o,sel,r,c))e.classList.add("ok");
+      e.onclick=()=>tap(r,c);add(e,r,c);
+    }
+  }
+  S.blocks.forEach(b=>{const e=document.createElement("div");e.className="bl";e.textContent=b.n;add(e,b.r,b.c)});
+  for(const id in S.place){const p=S.ps.find(q=>q.id==id),a=S.place[id],e=mEl(p);if(S.last==id)e.classList.add("pop");e.onclick=()=>unplace(+id);add(e,a.r,a.c,p.w,p.h)}
+  S.last=null;
+  const tr=$("tray");tr.innerHTML="";S.ps.filter(p=>!(p.id in S.place)).forEach(p=>tr.appendChild(mEl(p,true)));
+  $("left").textContent=tr.children.length;
+}
+function startClock(){if(S.t0)return;S.t0=Date.now();tick=setInterval(()=>{S.t=(Date.now()-S.t0)/1000;const s=Math.floor(S.t);$("time").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},500)}
+function tap(r,c){
+  if(S.done)return;
+  const p=S.ps.find(q=>q.id===S.sel);
+  if(!p){$("hint").textContent="Erst einen Termin unten antippen, dann hier die Stelle.";$("tray").classList.remove("shake");void $("tray").offsetWidth;$("tray").classList.add("shake");return}
+  const o=grid();
+  for(let dy=0;dy<p.h;dy++)for(let dx=0;dx<p.w;dx++)if(fits(o,p,r-dy,c-dx)){
+    startClock();S.place[p.id]={r:r-dy,c:c-dx};S.hist.push(p.id);S.moves++;S.last=p.id;S.sel=null;render();check();return;
+  }
+  const cal=$("cal");cal.classList.remove("shake");void cal.offsetWidth;cal.classList.add("shake");
+  $("hint").textContent="Doppelbuchung! Da passt "+p.n+" nicht hin.";
+}
+function unplace(id){if(S.done)return;delete S.place[id];S.hist=S.hist.filter(x=>x!==id);S.removed++;S.sel=id;render()}
+function check(){
+  if(Object.keys(S.place).length<S.ps.length)return;
+  S.done=true;clearInterval(tick);S.t=S.t0?(Date.now()-S.t0)/1000:0;
+  const stars=S.removed==0?3:S.removed<=3?2:1;
+  Object.assign(S.run,{solved:true,stars,t:S.t,moves:S.moves,removed:S.removed,saved:stamp()});save();
+  const best=load("kal-level",1);if(S.n+1>best)store("kal-level",S.n+1);
+  $("stars").textContent="⭐".repeat(stars)+"☆".repeat(3-stars);
+  $("wtx").textContent=S.ps.length+" Termine in "+Math.round(S.t)+" Sekunden. "+(stars==3?"Ohne einmal umzuplanen. Chefsache!":S.removed+"× umgeplant. Passiert den Besten.");
+  setTimeout(()=>{$("win").classList.add("on");$("next").focus()},350);
+}
+let saving=false;
+function runData(){return S?{...S.run,t:S.t,moves:S.moves,removed:S.removed}:{}}
+window.fbRun=()=>{try{return runData()}catch(e){return{}}};
+async function save(){if(saving||!window.sbSaveRun)return;saving=true;try{await sbSaveRun(runData())}catch(e){}saving=false}
+$("undo").onclick=()=>{const id=S.hist.pop();if(id!==undefined&&!S.done){delete S.place[id];S.removed++;render()}};
+$("reset").onclick=()=>{if(S.done)return;if(Object.keys(S.place).length)S.removed++;S.place={};S.hist=[];S.sel=null;render()};
+$("next").onclick=()=>start(S.n+1);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S&&S.moves>0&&!S.done){S.run.abandoned=true;save()}});
+window.kalState=()=>S;
+start(load("kal-level",1));
+}
+</script>
+<script>window.FB_GAME="kalender"</script><script src="supa.js"></script><script src="feedback.js"></script>
+</body>
+</html>
