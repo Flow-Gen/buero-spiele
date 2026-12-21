@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poststelle</title>
+<meta name="claude:search" content="Poststelle ist ein Sortierrätsel im Büro-Look: Farbige Briefe werden zwischen Postfächern verschoben, bis jedes Fach nur Briefe einer Abteilung enthält. Stufen mit wachsender Zahl an Abteilungen, Countdown bis zur Postabholung, Sterne, Rückgängig. Ähnlich wie Water Sort oder Ball Sort.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#121816,#eef3f1);--soft:light-dark(#5b6763,#a9b5b1);--band:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--line:light-dark(#e3e8e6,#26302d);--card:light-dark(#f4f7f6,#18201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:600 15px/1 Inter,system-ui,sans-serif;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:22px max(5vw,16px) 26px}
+header .in{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header a{color:var(--lime);font-weight:600;text-decoration:none;display:inline-block;margin-bottom:6px}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:6px 0 0;color:var(--lime);max-width:52ch}
+.lvl{font:700 18px/1 "Inter Tight",sans-serif;background:var(--lime);color:var(--band);padding:12px 16px;border-radius:10px}
+</style>
+<header>
+  <div class="in">
+    <div>
+      <a href="index.html">← Zur Übersicht</a>
+      <h1>Poststelle</h1>
+      <p>Sortiere die Briefe, bis jedes Fach nur Post für eine Abteilung enthält.</p>
+    </div>
+    <div class="lvl" id="lvl">Stufe 1</div>
+  </div>
+</header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:20px max(5vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+.ralf{background:#fff3b8;color:#4a3d00;border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.4;margin:0 0 12px;box-shadow:0 2px 0 #e8d77f}
+.ralf b{font-weight:700}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.msg{color:var(--soft);font-size:15px;min-height:1.5em}
+.clock{font:700 20px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;padding:8px 12px;border-radius:999px;background:var(--card)}
+.clock.warn{background:#ffe1d9;color:#a3261a}.clock.late{background:#d2402c;color:#fff}
+.meet{height:6px;background:var(--line);border-radius:3px;margin:0 0 14px;overflow:hidden}
+.meet i{display:block;height:100%;width:100%;background:var(--band);transition:width 1s linear}
+#rack{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:10px;background:#3b2f25;padding:14px;border-radius:14px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.slot{background:#f1e6d4;border:0;border-radius:10px;padding:6px 5px;min-height:200px;display:flex;flex-direction:column-reverse;gap:4px;justify-content:flex-start;box-shadow:inset 0 6px 10px rgba(0,0,0,.18);transition:transform .12s}
+.slot.sel{transform:translateY(-8px);box-shadow:inset 0 6px 10px rgba(0,0,0,.18),0 0 0 3px var(--coral)}
+.slot.done{background:#dff0d8}
+.l{height:42px;border-radius:6px;position:relative;display:grid;place-items:center;font:700 14px/1 "Inter Tight",sans-serif;color:rgba(0,0,0,.6);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.l::before{content:"";position:absolute;left:0;right:0;top:0;height:58%;background:linear-gradient(to top right,transparent calc(50% - 1.5px),rgba(255,255,255,.8) 50%,transparent calc(50% + 1.5px)) left/50% 100% no-repeat,linear-gradient(to top left,transparent calc(50% - 1.5px),rgba(255,255,255,.8) 50%,transparent calc(50% + 1.5px)) right/50% 100% no-repeat}
+.cell{display:flex;flex-direction:column;min-width:0}
+.dn{display:block;min-height:2.6em;margin-top:6px;font:600 11px/1.2 Inter,sans-serif;color:#f1e6d4;text-align:center;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.slot.sel .l.up{transform:translateY(-6px)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tools button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);padding:0 16px}
+.tools button.main{background:var(--band);color:#fff;border-color:var(--band)}
+.tools button:disabled{opacity:.45;cursor:default}
+.tools button.pulse{border-color:var(--coral);animation:pl 1s ease infinite}
+@keyframes pl{50%{box-shadow:0 0 0 5px rgba(255,111,89,.35)}}
+</style>
+<main>
+  <section aria-label="Postfächer">
+    <p class="ralf" id="ralf" aria-live="polite"></p>
+    <div class="bar">
+      <div class="msg" id="msg">Tippe ein Fach an, dann das Ziel-Fach.</div>
+      <div class="clock" id="clock">Abholung in 1:00</div>
+    </div>
+    <div class="meet"><i id="meetbar"></i></div>
+    <div id="rack"></div>
+    <div class="tools">
+      <button id="undo">Rückgängig</button>
+      <button id="restart">Neu sortieren</button>
+      <button id="skip" class="main">Andere Post</button>
+    </div>
+  </section>
+
+<style>
+aside{display:grid;gap:16px}
+.box{background:var(--card);border-radius:14px;padding:18px 20px}
+.box h2{font-size:22px;margin-bottom:10px}
+.box ol{margin:0;padding-left:1.2em}.box li{margin:6px 0}
+.note{font-size:13px;color:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:18px;height:14px;border-radius:3px;display:inline-block}
+</style>
+  <aside>
+    <div class="box">
+      <h2>Spielregeln</h2>
+      <ol>
+        <li>Tippe ein Fach an, um den obersten Brief zu nehmen, dann ein anderes Fach.</li>
+        <li>Ein Brief darf nur auf einen Brief derselben Abteilung oder in ein leeres Fach.</li>
+        <li>Liegen oben mehrere gleiche Briefe, wandern sie zusammen.</li>
+        <li>In jedes Fach passen vier Briefe.</li>
+      </ol>
+      <p class="note">Mit jeder Stufe kommen Abteilungen dazu. Vor der Abholung fertig gibt drei Sterne.</p>
+    </div>
+    <div class="box">
+      <h2>Abteilungen</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+  </aside>
+</main>
+
+<style>
+.win{position:fixed;inset:0;background:rgba(0,30,25,.55);display:none;place-items:center;padding:16px;z-index:5}
+.win.on{display:grid;animation:fadeIn .3s ease both}
+.win.on>div{animation:rise .5s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(48px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-12px) scale(1.06)}70%{transform:translateY(2px)}100%{transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fin .slot{animation:hop .55s ease both;animation-delay:var(--d)}
+.fin .dn{animation:fadeUp .45s ease both;animation-delay:calc(var(--d) + .2s)}
+.win>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:26px 24px;max-width:420px;width:100%;border-top:8px solid var(--band)}
+.win h2{font-size:30px;margin-bottom:8px}.win p{margin:0 0 6px}
+.stars{font:700 34px/1 "Inter Tight",sans-serif;color:#f2b01e;letter-spacing:4px;margin:6px 0}
+.win button{width:100%;margin-top:14px;background:var(--band);color:#fff;border:0}
+</style>
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div>
+    <h2 id="wt">Post sortiert</h2>
+    <div class="stars" id="wstars"></div>
+    <p id="wq"></p>
+    <p class="note" id="wstat"></p>
+    <button id="wnext">Nächste Stufe</button>
+  </div>
+</div>
+
+<script>
+{
+const DEPTS=[["Marketing","#f6b38e","M"],["Controlling","#9ec5ef","C"],["Personal","#cdb4ec","P"],["Logistik","#f3d77a","L"],["Forschung","#a9d8b8","F"],["Vertrieb","#f2a7c3","V"],["IT","#9fe0dc","IT"],["Recht","#d9c3a3","R"]];
+const CAP=4;
+const RALF=["Ralf hat die Hauspost sortiert. Nach seinem eigenen System.", "Jemand hat alle Fächer vertauscht. Alle sagen: Ralf.", "Ralf wollte helfen. Das war der Fehler.", "Die Post liegt kreuz und quer. Ralf war angeblich nur kurz drin.", "Ralf hat die Briefe sortiert. Nach seiner Lieblingsfarbe."];
+const QUOTES=["Ralf schaut kurz rein, sagt „Hab ich doch gesagt“ und ist wieder weg. Gesehen hat ihn keiner.","Die Hauspost ist pünktlich. Die Kollegen halten es für einen Systemfehler.", "Kein einziger Brief im falschen Fach. Die Poststelle feiert mit Filterkaffee.", "Marketing hat seine Post und tut so, als hätte es sie erwartet.", "Die Rechtsabteilung hat ihre Briefe. Sie prüft jetzt den Umschlag.", "Controlling zählt die Briefe nach. Stimmt alles. Leider.", "Selbst die Werbeprospekte sind sortiert. Das gab es noch nie.", "Der Postbote nickt anerkennend. Das ist bei ihm viel.", "Die IT druckt ihre E-Mails aus. Jetzt wenigstens sortiert.", "Der Vertrieb hat seine Post und ruft sofort zurück. Beim Absender.", "Ordnung ist das halbe Leben. Die andere Hälfte ist Meeting."];const LATE=["Der Postbote war schon weg. Er kommt morgen wieder. Vielleicht.", "Sortiert, aber die Frist ist abgelaufen. Ein ganz normaler Dienstag.", "Zu spät, aber gründlich. So steht es zumindest im Protokoll.", "Die Briefe sind sortiert. Der Absender hat inzwischen angerufen.", "Spät, aber vollständig. Fast wie eine Steuererklärung."];const BAGS={};function pick(list){const k=list[0];let b=BAGS[k];if(!b||!b.length){b=BAGS[k]=list.map((_,i)=>i);for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}}return list[b.pop()]}
+const $=id=>document.getElementById(id);
+const rack=$("rack"),msg=$("msg"),clock=$("clock");
+function rnd(k){return Math.floor(Math.random()*k)}
+function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function stamp(){const d=new Date(),p=x=>String(x).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+
+function colorsFor(l){return Math.min(3+Math.floor((l-1)/2),8)}
+function limitFor(l){return 20+colorsFor(l)*15}
+function topRun(st){if(!st.length)return 0;const c=st[st.length-1];let k=0;for(let i=st.length-1;i>=0&&st[i]===c;i--)k++;return k}
+function canMove(s,i,j){
+  const a=s[i],b=s[j];if(i===j||!a.length||b.length>=CAP)return false;
+  if(b.length&&b[b.length-1]!==a[a.length-1])return false;
+  if(!b.length&&topRun(a)===a.length)return false;
+  return true;
+}
+function doMove(s,i,j){const a=s[i],b=s[j];let k=Math.min(topRun(a),CAP-b.length);const m=k;while(k--)b.push(a.pop());return m}
+function solved(s){return s.every(t=>!t.length||(t.length===CAP&&t.every(x=>x===t[0])))}
+function key(s){return s.map(t=>t.join("")).sort().join("|")}
+function solvable(start){
+  const seen=new Set();let nodes=0;
+  function go(s){
+    if(solved(s))return true;
+    if(++nodes>150000)return false;
+    const k=key(s);if(seen.has(k))return false;seen.add(k);
+    for(let i=0;i<s.length;i++)for(let j=0;j<s.length;j++){
+      if(!canMove(s,i,j))continue;
+      const n=s.map(t=>t.slice());doMove(n,i,j);
+      if(go(n))return true;
+    }
+    return false;
+  }
+  return go(start.map(t=>t.slice()));
+}
+function deadEnd(st){
+  const seen=new Set();let nodes=0,hit=false;
+  function go(s){
+    if(solved(s))return true;
+    if(++nodes>30000){hit=true;return false}
+    const k=key(s);if(seen.has(k))return false;seen.add(k);
+    for(let i=0;i<s.length;i++)for(let j=0;j<s.length;j++){
+      if(!canMove(s,i,j))continue;
+      const n=s.map(t=>t.slice());doMove(n,i,j);
+      if(go(n))return true;
+    }
+    return false;
+  }
+  const r=go(st.map(t=>t.slice()));
+  return !r&&!hit;
+}
+function deal(l){
+  const c=colorsFor(l);
+  for(let a=0;a<200;a++){
+    const pool=[];for(let i=0;i<c;i++)for(let k=0;k<CAP;k++)pool.push(i);
+    for(let i=pool.length-1;i>0;i--){const j=rnd(i+1);[pool[i],pool[j]]=[pool[j],pool[i]]}
+    const s=[];for(let i=0;i<c;i++)s.push(pool.slice(i*CAP,i*CAP+CAP));
+    s.push([],[]);
+    if(s.some(t=>t.length===CAP&&t.every(x=>x===t[0])))continue;
+    if(solvable(s))return s;
+  }
+  const s=[];for(let i=0;i<c;i++)s.push([0,0,0,0].map(()=>i));s.push([],[]);return s;
+}
+
+let S=null,sel=-1,timer=null,db=null,saving=false,again=false;
+function fresh(l){
+  const s=deal(l);
+  S={l,start:s.map(t=>t.slice()),s,t:0,moves:0,undo:[],done:false,
+     run:{game:"post",id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),level:l,colors:colorsFor(l),started:stamp(),moves:0,undos:0,restarts:0,invalid:0,solved:false,abandoned:false,stars:0,t:0,width:innerWidth}};
+  sel=-1;
+}
+function legend(){
+  $("legend").innerHTML=DEPTS.slice(0,colorsFor(S.l)).map(d=>`<span><i style="background:${d[1]}"></i>${d[0]}</span>`).join("");
+}
+function render(){
+  $("lvl").textContent=`Stufe ${S.l}`;
+  rack.style.gridTemplateColumns=`repeat(${Math.min(S.s.length,innerWidth<520?5:9)},minmax(0,1fr))`;
+  rack.innerHTML=S.s.map((t,i)=>{
+    const run=topRun(t),done=t.length===CAP&&run===CAP;
+    return `<div class="cell" style="--d:${(i*0.12).toFixed(2)}s"><button class="slot${i===sel?" sel":""}${done?" done":""}" id="s${i}" data-i="${i}" aria-label="Fach ${i+1}, ${t.length} Briefe">${t.map((c,k)=>`<span class="l${i===sel&&k>=t.length-run?" up":""}" style="background:${DEPTS[c][1]}"></span>`).join("")}</button><span class="dn">${done?DEPTS[t[0]][0]:""}</span></div>`;
+  }).join("");
+  $("undo").disabled=!S.undo.length||S.done;
+  showClock();
+}
+function showClock(){
+  const lim=limitFor(S.l),rem=lim-S.t;
+  clock.textContent=rem>=0?`Abholung in ${fmt(rem)}`:`${fmt(-rem)} zu spät`;
+  clock.className="clock"+(rem<0?" late":rem<=15?" warn":"");
+  $("meetbar").style.width=Math.max(0,rem/lim*100)+"%";
+}
+function tick(){if(S.done)return;S.t++;showClock();if(S.t===limitFor(S.l)){msg.textContent="Der Postbote war da. Er kommt gleich nochmal, aber er ist nicht erfreut."}}
+function startTimer(){clearInterval(timer);showClock();timer=setInterval(tick,1000)}
+function runData(){return {...S.run,t:S.t,moves:S.moves,saved:stamp()}}
+window.fbRun=()=>{try{return runData()}catch(e){return{}}};
+async function saveRun(){
+  if(!S)return;if(saving){again=true;return}saving=true;
+  try{await sbSaveRun(runData())}catch(e){}
+  saving=false;if(again){again=false;saveRun()}
+}
+function stars(){const lim=limitFor(S.l);return S.t<=lim?3:S.t<=lim+30?2:1}
+function chime(){try{const A=new(window.AudioContext||window.webkitAudioContext)(),t=A.currentTime;[523,659,784,1047].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain(),s=t+i*.13;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.13,s+.02);g.gain.exponentialRampToValueAtTime(.001,s+.6);o.connect(g).connect(A.destination);o.start(s);o.stop(s+.65)})}catch(e){}}
+const CALM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function won(){
+  S.done=true;clearInterval(timer);const st=stars();sel=-1;render();chime();rack.classList.add("fin");msg.textContent="Alle Fächer sortiert!";
+  S.run.solved=true;S.run.stars=st;saveRun();
+  const best=load("post-level",1);if(S.l+1>best)save("post-level",S.l+1);
+  $("wstars").textContent="★".repeat(st)+"☆".repeat(3-st);
+  $("wt").textContent=st===3?"Post sortiert":"Post sortiert, aber spät";
+  $("wq").textContent=pick(st===3?QUOTES:LATE);
+  $("wstat").textContent=`${fmt(S.t)} min · ${S.moves} Züge`;
+  setTimeout(()=>{$("win").classList.add("on");$("wnext").focus()},CALM?400:1500+S.s.length*120);
+}
+function leave(){if(S&&!S.done&&S.moves>0){S.run.abandoned=true;saveRun()}}
+function newGame(l){$("undo").classList.remove("pulse");leave();rack.classList.remove("fin");fresh(l);legend();render();startTimer();$("win").classList.remove("on");msg.textContent="Tippe ein Fach an, dann das Ziel-Fach.";$("ralf").innerHTML="<b>Flurfunk:</b> "+pick(RALF)}
+
+rack.addEventListener("click",e=>{
+  const b=e.target.closest(".slot");if(!b||S.done)return;
+  const i=+b.dataset.i;
+  if(sel<0){if(S.s[i].length){sel=i;render()}return}
+  if(sel===i){sel=-1;render();return}
+  if(canMove(S.s,sel,i)){
+    S.undo.push(S.s.map(t=>t.slice()));
+    doMove(S.s,sel,i);S.moves++;sel=-1;render();
+    if(solved(S.s))won();
+    else if(deadEnd(S.s)){S.run.deadEnds=(S.run.deadEnds||0)+1;msg.textContent="Sackgasse! Von hier aus geht es nicht mehr weiter. Tippe auf „Rückgängig“.";$("undo").classList.add("pulse")}
+    else{$("undo").classList.remove("pulse");if(msg.textContent.startsWith("Sackgasse"))msg.textContent="Tippe ein Fach an, dann das Ziel-Fach."}
+  }else{
+    S.run.invalid++;
+    msg.textContent=S.s[i].length>=CAP?"Das Fach ist voll.":"Da liegt Post für eine andere Abteilung.";
+    if(S.s[i].length){sel=i}else sel=-1;render();
+  }
+});
+$("undo").onclick=()=>{const u=S.undo.pop();if(u){S.s=u;S.run.undos++;sel=-1;render();if(deadEnd(S.s)){msg.textContent="Immer noch Sackgasse. Tippe nochmal auf „Rückgängig“.";$("undo").classList.add("pulse")}else{$("undo").classList.remove("pulse");msg.textContent="Zug zurückgenommen."}}};
+$("restart").onclick=()=>{if(S.done)return;$("undo").classList.remove("pulse");S.s=S.start.map(t=>t.slice());S.undo=[];S.run.restarts++;sel=-1;render()};
+$("skip").onclick=()=>newGame(S.l);
+$("wnext").onclick=()=>newGame(S.l+1);
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();$("undo").click()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S&&S.moves>0&&!S.done)saveRun()});
+addEventListener("resize",()=>S&&render());
+
+function start(data){
+  if(data&&data.S&&data.S.s){$("ralf").innerHTML="<b>Flurfunk:</b> "+pick(RALF);S=data.S;sel=-1;legend();render();if(!S.done)startTimer()}
+  else newGame(load("post-level",1));
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>window.FB_GAME="post"</script><script src="supa.js"></script><script src="feedback.js"></script>
+</body>
+</html>

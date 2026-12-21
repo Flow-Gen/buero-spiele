@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sitzordnung</title>
+<meta name="claude:search" content="Sitzordnung ist ein Logikrätsel im Büro-Look: Man setzt Mitarbeiter so in ein farbiges Großraumbüro-Raster, dass in jeder Reihe, jeder Spalte und jedem Team genau einer sitzt und sich niemand berührt. Drei Schwierigkeitsstufen von Praktikant bis Teamleiter, mit Meeting-Countdown, Sternen, Rückgängig und Mentor-Tipps. Ähnlich wie Queens oder Star Battle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#121816,#eef3f1);--soft:light-dark(#5b6763,#a9b5b1);--band:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--line:light-dark(#e3e8e6,#26302d);--card:light-dark(#f4f7f6,#18201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:600 15px/1 Inter,system-ui,sans-serif;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:22px max(5vw,16px) 26px}
+header .in{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:6px 0 0;color:var(--lime);max-width:52ch}
+.lv{display:flex;gap:6px;flex-wrap:wrap}
+.lv button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.45);padding:0 14px}
+.lv button[aria-pressed=true]{background:var(--lime);color:var(--band);border-color:var(--lime)}
+</style>
+<header>
+  <div class="in">
+    <div>
+      <a href="index.html" style="color:#e6f5c8;font-weight:600;text-decoration:none;display:inline-block;margin-bottom:6px">← Zur Übersicht</a>
+      <h1>Sitzordnung</h1>
+      <p>Setze jedes Team so ins Großraumbüro, dass niemand Streit bekommt.</p>
+    </div>
+    <div class="lv" id="lv" role="group" aria-label="Stufe">
+      <button id="lv5" data-n="5" aria-pressed="true">Praktikant · 5×5</button>
+      <button id="lv7" data-n="7" aria-pressed="false">Sachbearbeiter · 7×7</button>
+      <button id="lv9" data-n="9" aria-pressed="false">Teamleiter · 7×7 schwer</button>
+    </div>
+  </div>
+</header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:20px max(5vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+.ralf{background:#fff3b8;color:#4a3d00;border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.4;margin:0 0 12px;box-shadow:0 2px 0 #e8d77f}
+.ralf b{font-weight:700}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.clock{font:700 20px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;padding:8px 12px;border-radius:999px;background:var(--card)}
+.clock.warn{background:#ffe1d9;color:#a3261a}
+.clock.late{background:#d2402c;color:#fff}
+.meet{height:6px;background:var(--line);border-radius:3px;margin:0 0 12px;overflow:hidden;width:min(100%,560px)}
+.meet i{display:block;height:100%;width:100%;background:var(--band);transition:width 1s linear}
+.meet.warn i{background:#ff6f59}
+.stars{font:700 34px/1 "Inter Tight",sans-serif;color:#f2b01e;letter-spacing:4px;margin:6px 0}
+.msg{color:var(--soft);font-size:15px;min-height:1.5em}
+.msg.bad{color:#d2402c}
+#board{--n:5;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));width:min(100%,560px);aspect-ratio:1;border:0;border-radius:12px;overflow:hidden;background:#121816;padding:3px;gap:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.c{position:relative;border:0;margin:1px;display:grid;place-items:center;cursor:pointer;padding:0;border-radius:7px;min-height:0;overflow:hidden}
+.c.bt{margin-top:4px}.c.bl{margin-left:4px}.c.bb{margin-bottom:4px}.c.br{margin-right:4px}
+.c svg{width:68%;height:68%}
+.c .x{width:22%;height:22%;border-radius:50%;background:rgba(18,24,22,.45)}
+.c.mk{filter:grayscale(.85) brightness(.9);opacity:.72}
+.c.bad::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(210,64,44,.42) 0 6px,transparent 6px 12px)}
+.c.hint{animation:pulse 1.2s ease-out 2}
+@keyframes pulse{0%{box-shadow:inset 0 0 0 0 var(--coral)}50%{box-shadow:inset 0 0 0 6px var(--coral)}100%{box-shadow:inset 0 0 0 0 var(--coral)}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tools button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);padding:0 16px}
+.tools button.main{background:var(--band);color:#fff;border-color:var(--band)}
+.tools button:disabled{opacity:.45;cursor:default}
+</style>
+<main>
+  <section aria-label="Spielfeld">
+    <p class="ralf" id="ralf" aria-live="polite"></p>
+    <div class="bar">
+      <div class="msg" id="msg">Tippe einmal für ein Kreuz, zweimal für einen Mitarbeiter.</div>
+      <div class="clock" id="clock" aria-live="off">Meeting in 1:30</div>
+    </div>
+    <div class="meet" id="meet" aria-hidden="true"><i id="meetbar"></i></div>
+    <div id="board" role="grid" aria-label="Großraumbüro"></div>
+    <div class="tools">
+      <button id="undo">Rückgängig</button>
+      <button id="hint">Mentor fragen (3)</button>
+      <button id="clear">Leeren</button>
+      <button id="new" class="main">Neues Rätsel</button>
+    </div>
+  </section>
+
+<style>
+aside{display:grid;gap:16px}
+.rules{background:var(--card);border-radius:14px;padding:18px 20px}
+.rules h2{font-size:22px;margin-bottom:10px}
+.rules ol{margin:0;padding-left:1.2em}
+.rules li{margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{border-top:3px solid var(--band);padding-top:8px}
+.stats b{display:block;font:700 26px/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--soft)}
+.note{font-size:13px;color:var(--soft)}
+</style>
+  <aside>
+    <div class="rules">
+      <h2>Spielregeln</h2>
+      <ol>
+        <li>In jede Reihe kommt genau ein Mitarbeiter.</li>
+        <li>In jede Spalte kommt genau ein Mitarbeiter.</li>
+        <li>Jedes farbige Team bekommt genau einen Platz.</li>
+        <li>Niemand sitzt direkt neben einem anderen, auch nicht schräg. Sonst gibt es Streit.</li>
+      </ol>
+      <p class="note">Das Meeting beginnt nach 1:00 (5×5), 2:00 (7×7) oder 4:00 Minuten (7×7 schwer). Rechtzeitig fertig gibt drei Sterne, bis eine Minute zu spät zwei, danach einen. Nur als Praktikant zeigt das Spiel Streit sofort rot an; ab Sachbearbeiter prüft es erst, wenn alle Plätze besetzt sind.</p>
+    </div>
+    <div class="stats" aria-label="Deine Bestzeiten">
+      <div><b id="b5">–</b><span>Bestzeit 5×5</span></div>
+      <div><b id="b7">–</b><span>Bestzeit 7×7</span></div>
+      <div><b id="b9">–</b><span>Bestzeit 7×7 schwer</span></div>
+    </div>
+    <div class="rules">
+      <h2>Deine Statistik</h2>
+      <div class="stats" aria-label="Statistik">
+        <div><b id="sPlayed">–</b><span>gespielt</span></div>
+        <div><b id="sSolved">–</b><span>gelöst</span></div>
+        <div><b id="sStars">–</b><span>Sterne</span></div>
+      </div>
+      <p class="note" id="sNote">Statistik wird geladen …</p>
+    </div>
+    <p class="note">Jedes Rätsel wird neu erzeugt und hat genau eine Lösung. Jede Runde wird gespeichert, damit das Spiel besser abgestimmt werden kann: Zeit, Züge, Fehler, Tipps und das Rätsel selbst.</p>
+  </aside>
+</main>
+
+<style>
+.win{position:fixed;inset:0;background:rgba(0,30,25,.55);display:none;place-items:center;padding:16px;z-index:5}
+.win.on{display:grid;animation:fadeIn .3s ease both}
+.win.on>div{animation:rise .5s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(48px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-12px) scale(1.06)}70%{transform:translateY(2px)}100%{transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#board.solved .c svg{animation:hop .55s ease both;animation-delay:var(--d)}
+#board.solved{box-shadow:0 0 0 4px #e6f5c8;transition:box-shadow .4s}
+.win>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:26px 24px;max-width:420px;width:100%;border-top:8px solid var(--band)}
+.win h2{font-size:30px;margin-bottom:8px}
+.win p{margin:0 0 6px}
+.win .t{font:700 40px/1.1 "Inter Tight",sans-serif;color:var(--band);margin:10px 0}
+:root[data-theme=dark] .win .t{color:var(--lime)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .win .t{color:var(--lime)}}
+.win .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.win button{flex:1;background:var(--band);color:#fff;border:0;padding:0 16px}
+.win button.sec{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+</style>
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div>
+    <h2 id="wt">Sitzordnung genehmigt</h2>
+    <div class="stars" id="wstars" aria-label=""></div>
+    <p id="wq"></p>
+    <div class="t" id="wtime"></div>
+    <p id="wbest" class="note"></p>
+    <div class="row">
+      <button id="wnext">Nächstes Rätsel</button>
+      <button id="wup" class="sec">Höhergruppierung</button>
+    </div>
+  </div>
+</div>
+
+<script id="gen">
+function rnd(k){return Math.floor(Math.random()*k)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function placeQueens(n){
+  const col=new Array(n).fill(-1),used=new Array(n).fill(false);
+  function go(r){
+    if(r===n)return true;
+    for(const c of shuffle([...Array(n).keys()])){
+      if(used[c])continue;
+      if(r>0&&Math.abs(col[r-1]-c)<2)continue;
+      used[c]=true;col[r]=c;
+      if(go(r+1))return true;
+      used[c]=false;
+    }
+    col[r]=-1;return false;
+  }
+  go(0);return col;
+}
+function growRegions(n,col){
+  const reg=new Array(n*n).fill(-1);
+  for(let r=0;r<n;r++)reg[r*n+col[r]]=r;
+  let left=n*n-n;
+  const w=[...Array(n)].map(()=>0.4+Math.random()*1.6);
+  while(left>0){
+    const cand=[];
+    for(let i=0;i<n*n;i++){
+      if(reg[i]!==-1)continue;
+      const r=Math.floor(i/n),c=i%n;
+      for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const rr=r+dr,cc=c+dc;
+        if(rr<0||cc<0||rr>=n||cc>=n)continue;
+        const g=reg[rr*n+cc];
+        if(g!==-1)cand.push([i,g]);
+      }
+    }
+    let tot=0;for(const [,g] of cand)tot+=w[g];
+    let x=Math.random()*tot,pick=cand[0];
+    for(const p of cand){x-=w[p[1]];if(x<=0){pick=p;break}}
+    reg[pick[0]]=pick[1];left--;
+  }
+  return reg;
+}
+let NODES=0;
+function countSolutions(n,reg,limit){
+  const usedC=new Array(n).fill(false),usedR=new Array(n).fill(false);
+  let count=0,first=null;const cur=new Array(n);
+  function go(r,prev){
+    NODES++;
+    if(r===n){count++;if(!first)first=cur.slice();return count>=limit}
+    for(let c=0;c<n;c++){
+      if(usedC[c])continue;
+      if(r>0&&Math.abs(prev-c)<2)continue;
+      const g=reg[r*n+c];if(usedR[g])continue;
+      usedC[c]=usedR[g]=true;cur[r]=c;
+      if(go(r+1,c))return true;
+      usedC[c]=usedR[g]=false;
+    }
+    return false;
+  }
+  go(0,-9);
+  return {count,first};
+}
+// Menschliche Schwierigkeit: Technik-Stufen (1 einfach, 2 Gruppen-Schluss, 3 Probe-Annahme)
+function rate(n,reg){
+  const N=n*n,cand=new Uint8Array(N).fill(1),R=i=>Math.floor(i/n),C=i=>i%n;
+  const sol=[];let score=0,steps=[0,0,0,0],placed=new Set();
+  function kill(i){cand[i]=0}
+  function place(i){ // returns false if contradiction
+    for(let j=0;j<N;j++){if(j===i)continue;
+      if(R(j)===R(i)||C(j)===C(i)||reg[j]===reg[i]||(Math.abs(R(j)-R(i))<2&&Math.abs(C(j)-C(i))<2))cand[j]=0}
+    placed.add(i);return true}
+  function units(){const u=[];for(let r=0;r<n;r++)u.push([...Array(n).keys()].map(c=>r*n+c));for(let c=0;c<n;c++)u.push([...Array(n).keys()].map(r=>r*n+c));for(let g=0;g<n;g++){const a=[];for(let i=0;i<N;i++)if(reg[i]===g)a.push(i);u.push(a)}return u}
+  const U=units();
+  const hasPlaced=u=>u.some(i=>placed.has(i));
+  function stuckOrDone(){return placed.size===n}
+  function lvl1(){let ch=false;for(const u of U){if(hasPlaced(u))continue;const c=u.filter(i=>cand[i]);if(c.length===1){place(c[0]);ch=true;steps[1]++;}}return ch}
+  function lvl2(){ // k Einheiten eines Typs liegen komplett in k Einheiten eines anderen Typs
+    const rows=U.slice(0,n),cols=U.slice(n,2*n),regs=U.slice(2*n);const sets=[[regs,rows],[regs,cols],[rows,regs],[cols,regs]];
+    for(let k=1;k<=3;k++)for(const [A,B] of sets){
+      const idx=A.map((u,a)=>a).filter(a=>!hasPlaced(A[a]));
+      const comb=(arr,k)=>k===0?[[]]:arr.flatMap((x,i)=>comb(arr.slice(i+1),k-1).map(r=>[x,...r]));
+      for(const sel of comb(idx,k)){
+        const cells=sel.flatMap(a=>A[a].filter(i=>cand[i]));if(!cells.length)continue;
+        const bs=new Set();for(const i of cells){const b=B.findIndex(u=>u.includes(i));bs.add(b)}
+        if(bs.size===k){let ch=false;for(const b of bs)for(const i of B[b])if(cand[i]&&!cells.includes(i)){cand[i]=0;ch=true}if(ch){steps[2]++;return true}}
+      }}
+    return false}
+  function snapshot(){return [cand.slice(),new Set(placed)]}
+  function propagate(c,p){ // einfaches Durchrechnen für Probe-Annahme; true=Widerspruch
+    const sc=cand,sp=placed;
+    return false}
+  let guard=0;
+  while(!stuckOrDone()&&guard++<400){
+    if(lvl1())continue;
+    if(lvl2())continue;
+    break;
+  }
+  return {solved:stuckOrDone(),steps};
+}
+
+
+function pickLevel(lv){
+  // Alle Rätsel sind ohne Raten lösbar. Die Stufe bestimmt, wie viele Gruppen-Schlüsse man braucht.
+  const n=lv===9?7:lv,want=lv===5?[0,1]:lv===7?[1,2]:[4,99];
+  let best=null,bs=-1;
+  for(let k=0;k<(lv===9?600:200);k++){
+    const g=generate(n),q=rate(n,g.reg);
+    if(!q.solved)continue;
+    const st=q.steps[2];
+    if(st>=want[0]&&st<=want[1])return g;
+    if(st>bs){bs=st;best=g}
+  }
+  return best||generate(n);
+}
+function generateHard(n,K){
+  let best=null,bn=-1;
+  for(let k=0;k<K;k++){const g=generate(n);NODES=0;countSolutions(n,g.reg,2);if(NODES>bn){bn=NODES;best=g}}
+  return best;
+}
+function generate(n){
+  let last=null;
+  for(let a=0;a<20000;a++){
+    const col=placeQueens(n),reg=growRegions(n,col);
+    const s=countSolutions(n,reg,2);
+    last={n,reg,sol:col};
+    if(s.count===1){
+      const k=rnd(8),T=(r,c)=>{let a=r,b=c;if(k&4)[a,b]=[b,a];if(k&1)a=n-1-a;if(k&2)b=n-1-b;return [a,b]};
+      const reg2=new Array(n*n),sol2=new Array(n);
+      for(let r=0;r<n;r++)for(let c=0;c<n;c++){const [a,b]=T(r,c);reg2[a*n+b]=reg[r*n+c]}
+      for(let r=0;r<n;r++){const [a,b]=T(r,col[r]);sol2[a]=b}
+      return {n,reg:reg2,sol:sol2,tries:a+1};
+    }
+  }
+  return last;
+}
+</script>
+
+<script>
+{
+const COLORS=["#f6b38e","#a9d8b8","#9ec5ef","#f3d77a","#cdb4ec","#f2a7c3","#9fe0dc","#d9c3a3","#c2d98a"];
+const RALF=["Ralf hat die Sitzordnung umgeworfen. Jetzt sitzen alle falsch.", "Ralf hat die Namensschilder vertauscht. Angeblich aus Versehen.", "Ralf meinte, Großraumbüro heißt: Jeder sitzt, wo er will.", "Seit Ralfs Umzugsaktion streitet die halbe Etage.", "Ralf hat Desk-Sharing eingeführt. Niemand weiß, wie."];
+const QUOTES=["Ralf soll die Sitzordnung gelobt haben. Gesehen hat ihn keiner.","Alle sitzen, keiner streitet. HR ist verwirrt, aber glücklich.", "Der Betriebsrat hat zugestimmt. Ohne Rückfragen. Historisch.", "Controlling sitzt endlich nicht mehr neben Marketing.", "Die Kaffeemaschine ist jetzt für alle gleich weit weg. Gerechtigkeit.", "Das Team-Building-Event kann abgesagt werden. Ihr versteht euch auch so.", "Deine Sitzordnung wird ab sofort als Best Practice präsentiert.", "Der Chef fragt, wer das gemacht hat. Diesmal fällt dein Name.", "Der Agile Coach ist beeindruckt und klebt ein Post-it dazu.", "Großraumbüro ohne Großraumdrama. Respekt.", "Ruhe im Büro. Man hört nur noch die Klimaanlage.", "Niemand muss mehr am Fenster frieren. Fast niemand.", "Die Feng-Shui-Beraterin war da. Sie hat nichts zu meckern."];const BAGS={};function pick(list){const k=list[0];let b=BAGS[k];if(!b||!b.length){b=BAGS[k]=list.map((_,i)=>i);for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}}return list[b.pop()]}
+const PERSON='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="13" r="7.5" fill="#121816"/><path d="M6 37c0-8.3 6.3-14 14-14s14 5.7 14 14z" fill="#121816"/><path d="M17 23.5l3 6 3-6z" fill="#fff"/></svg>';
+const $=id=>document.getElementById(id);
+const board=$("board"),msg=$("msg"),clock=$("clock");
+let S=null,timer=null,undo=[];
+
+function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let best=load("sitz-best",{});
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function showBest(){for(const n of [5,7,9])$("b"+n).textContent=best[n]?fmt(best[n]):"–"}
+
+let db=null,saving=false,again=false;
+function stamp(){const d=new Date(),p=x=>String(x).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function fresh(lv){
+  const n=lv===9?7:lv,g=pickLevel(lv);
+  S={n,lv,reg:g.reg,sol:g.sol,cells:new Array(n*n).fill(0),t:0,hints:3,done:false,
+     run:{game:"sitz",id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:lv,size:n,started:stamp(),moves:0,undos:0,clears:0,conflicts:0,firstConflictAt:null,solved:false,abandoned:false,stars:0,t:0,hints:0,width:innerWidth}};
+  undo=[];
+}
+function runData(){
+  const r=S.run,sizes=new Array(S.n).fill(0);S.reg.forEach(g=>sizes[g]++);
+  return {...r,t:S.t,hints:3-S.hints,placed:S.cells.filter(v=>v===2).length,singles:sizes.filter(s=>s===1).length,sizes:sizes.join(","),reg:S.reg.join(""),sol:S.sol.join(""),saved:stamp()};
+}
+window.fbRun=()=>{try{return runData()}catch(e){return{}}};
+async function saveRun(){
+  if(!S||!S.run)return;
+  if(saving){again=true;return}
+  saving=true;
+  try{await sbSaveRun(runData())}catch(e){}
+  saving=false;
+  if(again){again=false;saveRun()}
+}
+function loadStats(){
+  $("sPlayed").textContent="–";$("sSolved").textContent="–";$("sStars").textContent="–";
+  $("sNote").textContent="Deine Runden werden gespeichert. Die Gesamtauswertung läuft zentral.";
+}
+function leave(){
+  if(S&&S.run&&!S.done&&S.run.moves>0){S.run.abandoned=true;saveRun()}
+}
+function setLevel(n){
+  for(const b of document.querySelectorAll("#lv button"))b.setAttribute("aria-pressed",String(+b.dataset.n===n));
+}
+function conflicts(){
+  const n=S.n,ps=[];const bad=new Set();
+  S.cells.forEach((v,i)=>{if(v===2)ps.push(i)});
+  for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){
+    const i=ps[a],j=ps[b],r1=Math.floor(i/n),c1=i%n,r2=Math.floor(j/n),c2=j%n;
+    if(r1===r2||c1===c2||S.reg[i]===S.reg[j]||(Math.abs(r1-r2)<2&&Math.abs(c1-c2)<2)){bad.add(i);bad.add(j)}
+  }
+  return {ps,bad};
+}
+function render(){
+  const n=S.n;board.style.setProperty("--n",n);
+  let h="";
+  for(let i=0;i<n*n;i++){
+    const r=Math.floor(i/n),c=i%n,g=S.reg[i];
+    const cls=["c"];
+    if(r>0&&S.reg[i-n]!==g)cls.push("bt");
+    if(c>0&&S.reg[i-1]!==g)cls.push("bl");
+    if(r<n-1&&S.reg[i+n]!==g)cls.push("bb");
+    if(c<n-1&&S.reg[i+1]!==g)cls.push("br");
+    const v=S.cells[i];
+    h+=`<button class="${(v===1?cls.concat("mk"):cls).join(" ")}" id="c${i}" data-i="${i}" style="background:${COLORS[g%COLORS.length]}" aria-label="Reihe ${r+1}, Spalte ${c+1}${v===2?", Mitarbeiter":v===1?", Kreuz":""}">${v===2?PERSON:v===1?'<span class="x"></span>':""}</button>`;
+  }
+  board.innerHTML=h;
+  status();
+}
+function status(){
+  const {ps,bad}=conflicts();
+  const live=S.lv===5;
+  if(live)for(const i of bad)$("c"+i)?.classList.add("bad");
+  $("hint").textContent=`Mentor fragen (${S.hints})`;
+  $("hint").disabled=S.hints<=0||S.done;
+  $("undo").disabled=!undo.length||S.done;
+  if(S.run){const now=bad.size>0;if(now&&!S.run.inConflict){S.run.conflicts++;if(S.run.firstConflictAt==null)S.run.firstConflictAt=S.t}S.run.inConflict=now}
+  if(bad.size&&live){msg.textContent="Da gibt es Streit: Reihe, Spalte, Team oder Nachbarn.";msg.className="msg bad";}
+  else if(bad.size&&ps.length>=S.n){msg.textContent="Alle Plätze besetzt, aber irgendwo gibt es Streit. Wo, musst du selbst finden.";msg.className="msg bad";}
+  else{msg.textContent=`${ps.length} von ${S.n} Plätzen besetzt.`;msg.className="msg";}
+  if(!bad.size&&ps.length===S.n&&!S.done)won();
+}
+function setCell(i,v,rec=true){
+  if(rec)undo.push([i,S.cells[i]]);
+  S.cells[i]=v;
+}
+const LIMIT={5:60,7:120,9:240};
+function showClock(){
+  const lim=LIMIT[S.lv],rem=lim-S.t;
+  clock.textContent=rem>=0?`Meeting in ${fmt(rem)}`:`${fmt(-rem)} zu spät`;
+  clock.className="clock"+(rem<0?" late":rem<=Math.min(30,lim/4)?" warn":"");
+  $("meet").className="meet"+(rem<=Math.min(30,lim/4)?" warn":"");
+  $("meetbar").style.width=Math.max(0,rem/lim*100)+"%";
+}
+function tick(){
+  if(S.done)return;
+  S.t++;showClock();
+  if(S.t===LIMIT[S.lv]){msg.textContent="Das Meeting hat begonnen. Alle warten noch auf die Sitzordnung.";msg.className="msg bad"}
+}
+function startTimer(){clearInterval(timer);showClock();timer=setInterval(tick,1000)}
+function stars(){const lim=LIMIT[S.lv];return S.t<=lim?3:S.t<=lim+60?2:1}
+const LATE=["Das Meeting hat ohne Sitzordnung begonnen. Alle standen. Es war kurz.", "Zu spät, aber die Folie ‚Lessons Learned‘ schreibt sich von selbst.", "Die Hälfte saß schon falsch. Jetzt ist es wenigstens offiziell richtig.", "Pünktlichkeit wird überbewertet. Sagt zumindest der Vorstand.", "Verspätet geliefert, aber im Budget. Das zählt hier als Erfolg.", "Die Kollegen haben solange Kaffee getrunken. Beschwert hat sich keiner."];
+function chime(){try{const A=new(window.AudioContext||window.webkitAudioContext)(),t=A.currentTime;[523,659,784,1047].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain(),s=t+i*.13;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.13,s+.02);g.gain.exponentialRampToValueAtTime(.001,s+.6);o.connect(g).connect(A.destination);o.start(s);o.stop(s+.65)})}catch(e){}}
+const CALM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function won(){
+  S.done=true;clearInterval(timer);
+  const n=S.lv,isBest=!best[n]||S.t<best[n],st=stars();
+  if(isBest){best[n]=S.t;save("sitz-best",best);showBest()}
+  if(S.run){S.run.solved=true;S.run.stars=st;saveRun().then(loadStats)}
+  $("wstars").textContent="★".repeat(st)+"☆".repeat(3-st);
+  $("wstars").setAttribute("aria-label",`${st} von 3 Sternen`);
+  $("wt").textContent=st===3?"Rechtzeitig vor dem Meeting":st===2?"Knapp zu spät":"Deutlich zu spät";
+  $("wq").textContent=pick(st===3?QUOTES:LATE);
+  $("wtime").textContent=`${fmt(S.t)} min`;
+  $("wbest").textContent=isBest?"Neue Bestzeit auf dieser Stufe.":`Bestzeit: ${fmt(best[n])}`;
+  $("wup").style.display=n<9?"":"none";
+  chime();board.classList.add("solved");msg.textContent="Alle sitzen. Niemand streitet.";msg.className="msg";
+  let k=0;for(const el of board.querySelectorAll(".c")){if(el.querySelector("svg")){el.style.setProperty("--d",(k*0.15).toFixed(2)+"s");k++}}
+  setTimeout(()=>{$("win").classList.add("on");$("wnext").focus()},CALM?400:1400+S.n*150);
+}
+function newGame(n){leave();board.classList.remove("solved");fresh(n);setLevel(n);render();startTimer();$("win").classList.remove("on");$("ralf").innerHTML="<b>Flurfunk:</b> "+pick(RALF)}
+
+let gid=0,drag=null;
+function cellAt(x,y){const el=document.elementFromPoint(x,y);const b=el&&el.closest&&el.closest(".c");return b&&board.contains(b)?+b.dataset.i:-1}
+board.addEventListener("pointerdown",e=>{
+  if(S.done)return;const i=cellAt(e.clientX,e.clientY);if(i<0)return;
+  try{board.setPointerCapture(e.pointerId)}catch(_){}
+  drag={i0:i,erase:S.cells[i]===1,moved:false,seen:new Set([i]),id:e.pointerId,g:++gid};
+});
+board.addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id||S.done)return;
+  const i=cellAt(e.clientX,e.clientY);if(i<0||drag.seen.has(i))return;
+  if(!drag.moved){
+    drag.moved=true;
+    // Startfeld mit in die Wischbewegung aufnehmen
+    if(!drag.erase&&S.cells[drag.i0]===0){undo.push([drag.i0,0,drag.g]);S.cells[drag.i0]=1;if(S.run)S.run.moves++}
+    if(drag.erase){undo.push([drag.i0,1,drag.g]);S.cells[drag.i0]=0;if(S.run)S.run.moves++}
+  }
+  drag.seen.add(i);
+  const v=S.cells[i];
+  if(!drag.erase&&v===0){undo.push([i,0,drag.g]);S.cells[i]=1;if(S.run)S.run.moves++;paint()}
+  else if(drag.erase&&v===1){undo.push([i,1,drag.g]);S.cells[i]=0;if(S.run)S.run.moves++;paint()}
+});
+function paint(){render();try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}}
+function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+  if(d.moved){render();return}
+  // einfacher Tipp
+  const i=d.i0;undo.push([i,S.cells[i],d.g]);S.cells[i]=(S.cells[i]+1)%3;if(S.run)S.run.moves++;render();
+}
+board.addEventListener("pointerup",endDrag);
+board.addEventListener("pointercancel",e=>{if(drag&&e.pointerId===drag.id){drag=null}});
+board.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&!S.done){const b=e.target.closest(".c");if(!b)return;e.preventDefault();const i=+b.dataset.i;undo.push([i,S.cells[i],++gid]);S.cells[i]=(S.cells[i]+1)%3;if(S.run)S.run.moves++;render();$("c"+i)?.focus()}
+});
+$("undo").onclick=()=>{const u=undo.pop();if(u){S.cells[u[0]]=u[1];if(u[2]!=null)while(undo.length&&undo[undo.length-1][2]===u[2]){const w=undo.pop();S.cells[w[0]]=w[1]}if(S.run)S.run.undos++;render()}};
+$("clear").onclick=()=>{if(S.done)return;if(S.run)S.run.clears++;const g=++gid;S.cells.forEach((v,i)=>{if(v)undo.push([i,v,g])});S.cells.fill(0);render()};
+$("new").onclick=()=>newGame(S.lv);
+$("wnext").onclick=()=>newGame(S.lv);
+$("wup").onclick=()=>newGame(S.lv===5?7:9);
+for(const b of document.querySelectorAll("#lv button"))b.onclick=()=>newGame(+b.dataset.n);
+let armed=null;
+$("hint").onclick=()=>{
+  if(S.hints<=0||S.done)return;
+  if(!armed){$("hint").textContent="Wirklich? Nochmal tippen";armed=setTimeout(()=>{armed=null;$("hint").textContent=`Mentor fragen (${S.hints})`},3000);return}
+  clearTimeout(armed);armed=null;
+  const n=S.n;let target=-1,text="";
+  const wrong=S.cells.findIndex((v,i)=>v===2&&S.sol[Math.floor(i/n)]!==i%n);
+  if(wrong>=0){setCell(wrong,1);target=wrong;text="Mentor: „Der da sitzt falsch. Ich hab mal ein Kreuz gemacht.“";}
+  else{
+    const rows=[...Array(n).keys()].filter(r=>S.cells[r*n+S.sol[r]]!==2);
+    const r=rows[Math.floor(Math.random()*rows.length)];
+    if(r!==undefined){target=r*n+S.sol[r];setCell(target,2);text="Mentor: „Hier würde ich jemanden hinsetzen. Sag aber nicht, dass es von mir kommt.“";}
+  }
+  S.hints--;render();
+  if(target>=0&&!S.done){$("c"+target).classList.add("hint");msg.textContent=text;msg.className="msg";}
+};
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();$("undo").click()}
+  if(e.key==="Escape")$("win").classList.remove("on");
+});
+
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S&&S.run&&S.run.moves>0&&!S.done)saveRun()});
+function start(data){
+  showBest();
+  loadStats();
+  if(data&&data.S&&data.S.reg){$("ralf").innerHTML="<b>Flurfunk:</b> "+pick(RALF);S=data.S;if(!S.lv)S.lv=S.n;setLevel(S.lv);render();if(!S.done)startTimer();else showClock()}
+  else newGame(5);
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>window.FB_GAME="sitz"</script><script src="supa.js"></script><script src="feedback.js"></script>
+</body>
+</html>

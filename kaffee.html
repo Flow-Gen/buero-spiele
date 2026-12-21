@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kaffee-Rush</title>
+<meta name="claude:search" content="Kaffee-Rush ist ein Laufspiel im Büro-Look im Stil von Idle-Arcade-Spielen: Man tippt, um die Praktikantin durch Kaffeeküche und Meetingraum laufen zu lassen. Bohnen holen, Kaffeemaschine füllen, Kaffee zu den Kollegen am Tisch bringen. Für jede Tasse gibt es Social Points, mit denen man Kollegen als Helfer gewinnt, die einen der beiden Wege übernehmen. Sind beide Wege besetzt, ist der Raum geschafft.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#121816,#eef3f1);--soft:light-dark(#5b6763,#a9b5b1);--band:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--line:light-dark(#e3e8e6,#26302d);--card:light-dark(#f4f7f6,#18201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--band);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:600 15px/1 Inter,system-ui,sans-serif;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--band)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;color:#fff}
+.top a{color:var(--lime);text-decoration:none;font-weight:600;font-size:15px;padding:8px 4px;white-space:nowrap}
+.top .t{flex:1;font:700 17px/1.15 "Inter Tight",sans-serif;text-align:center}
+.top .t small{display:block;font:500 12px/1.3 Inter,sans-serif;color:var(--lime)}
+.pill{font:700 15px/1 "Inter Tight",sans-serif;background:var(--lime);color:var(--band);padding:9px 11px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.bump{animation:bump .35s ease}
+@keyframes bump{40%{transform:scale(1.18)}}
+.hud{display:flex;gap:8px;padding:0 12px 8px;align-items:center}
+.goal{flex:1;background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:6px 10px;font:600 14px/1.2 Inter,sans-serif}
+.goal .bar{height:6px;background:rgba(255,255,255,.18);border-radius:3px;margin-top:5px;overflow:hidden}
+.goal .bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .3s}
+.stage{position:relative;flex:1;min-height:0;margin:0 8px;border-radius:16px;overflow:hidden;background:#cfc6b6}
+canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
+.tick{background:#fff3b8;color:#4a3d00;margin:8px 8px calc(8px + env(safe-area-inset-bottom));border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;min-height:2.9em}
+.tick b{font-weight:700}
+.ov{position:absolute;inset:0;display:none;place-items:center;padding:16px;background:rgba(0,30,25,.55);z-index:3}
+.ov.on{display:grid;animation:fadeIn .3s ease both}
+.ov.on>div{animation:rise .5s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.95)}to{opacity:1;transform:none}}
+.ov>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px 20px;width:100%;max-width:400px;max-height:100%;overflow:auto;border-top:8px solid var(--band)}
+.ov h2{font-size:26px;margin-bottom:6px}.ov p{margin:0 0 8px}
+.ov .note{font-size:13px;color:var(--soft)}
+.ov .main{width:100%;margin-top:10px;background:var(--band);color:#fff;border:0}
+.ov .alt{display:block;width:100%;margin-top:8px;text-align:center;color:var(--band);font-weight:600;text-decoration:none;padding:12px;border-radius:10px;border:1.5px solid var(--line)}
+.stars{font:700 32px/1 "Inter Tight",sans-serif;color:#f2b01e;letter-spacing:4px;margin:4px 0 8px}
+.earn{display:flex;gap:8px;margin:8px 0}
+.earn div{flex:1;background:var(--card);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--soft)}
+.earn b{display:block;font:700 19px/1.2 "Inter Tight",sans-serif;color:var(--ink)}
+.lockbox{background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a href="index.html">← Übersicht</a>
+    <div class="t" id="title">Kaffee-Rush<small id="sub">Raum 1 · Kaffeeküche</small></div>
+    <div class="pill" id="sp" title="Social Points">0 SP</div>
+  </div>
+  <div class="hud">
+    <div class="goal"><span id="goalt">Stimmung am Tisch</span><div class="bar"><i id="goalb"></i></div></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Kaffeeküche und Meetingraum von oben. Tippe irgendwo hin, um dorthin zu laufen."></canvas>
+    <div class="ov" id="ovStart"><div>
+      <h2>Kaffeeküche</h2>
+      <p>Die Kollegen im Meeting trinken Kaffee ohne Ende. Hol Bohnen, füll die Maschine und bring den Kaffee zum Tisch.</p>
+      <p>Für jede Tasse gibt es Social Points. Damit gewinnst du Kollegen, die dir einen der beiden Wege abnehmen.</p>
+      <p class="note">Tippe irgendwo hin, um dorthin zu laufen. Bleib kurz bei Regal, Maschine und Kollegen stehen, dann wird eingesammelt und verteilt.</p>
+      <button class="main" id="go">Los geht's</button>
+    </div></div>
+    <div class="ov" id="ovWin"><div>
+      <h2>Kaffeeküche automatisiert</h2>
+      <div class="stars" id="wS"></div>
+      <p id="wQ"></p>
+      <div class="earn"><div>Tassen serviert<b id="wC">0</b></div><div>Social Points<b id="wSP">0</b></div></div>
+      <p class="note" id="wStat"></p>
+      <div class="lockbox">🔒 <b>Nächster Raum: Brezel-Lager.</b> Wird mit dem nächsten Level im Spiel freigeschaltet.</div>
+      <button class="main" id="again">Nochmal spielen</button>
+      <a class="alt" href="index.html">Zur Übersicht</a>
+    </div></div>
+  </div>
+  <div class="tick" id="tick" aria-live="polite"></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d");
+const CALM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rnd=k=>Math.floor(Math.random()*k),rf=(a,b)=>a+Math.random()*(b-a);
+function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function stamp(){const d=new Date(),p=x=>String(x).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+const BAGS={};function pick(list){const k=list[0];let b=BAGS[k];if(!b||!b.length){b=BAGS[k]=list.map((_,i)=>i);for(let i=b.length-1;i>0;i--){const j=rnd(i+1);[b[i],b[j]]=[b[j],b[i]]}}return list[b.pop()]}
+
+// ---------- Texte ----------
+const RALF=["Ralf ist im Call. Kamera aus, Mikro aus, Status: verfügbar.","Ralf trinkt keinen Kaffee. Das macht verdächtig.","Ralfs Tasse steht seit 2019 in der Spüle. Niemand traut sich ran.","Ralf ist zugeschaltet. Man hört nur eine Spülmaschine.","Ralf hat die Maschine entkalkt. Behauptet er.","Gerücht: In der Teeküche steht bald Matcha. Die Kaffeetrinker sind misstrauisch.","Jemand hat „Kaffee alle“ in den Teams-Chat geschrieben. 40 Reaktionen, null Bohnen."];
+const ZITTER=["Die Ersten zittern schon. Workshop-Tag halt.","Einer redet seit 10 Minuten schneller als die Folien wechseln.","Die Kollegen sind jetzt bei 3 Parallelgesprächen gleichzeitig. Es geht vorwärts.","Jemand hat die Agenda dreimal umgeschrieben. Aus Energie."];
+const WINQ=["Alle haben eine Überdosis Kaffee. Nächste Woche ist erst mal Entzug.","Was für ein Workshop-Tag: Die Maschine läuft, du läufst nicht mehr. Der Tisch zittert vor Glück.","Die Kollegen sind so wach, dass sie Rückfragen stellen. Das war nicht geplant.","Der Meetingraum ist jetzt koffeinneutral. Also eigentlich das Gegenteil."];
+const HIRE={beans:{who:"Ben, Praktikum",msg:"Ben holt jetzt die Bohnen. Du bringst den Kaffee."},carry:{who:"Sandra, Controlling",msg:"Sandra bringt jetzt den Kaffee. Du kümmerst dich um die Bohnen."}};
+
+// ---------- Welt ----------
+const W=760,H=1100,WALL=[470,494],DOOR=[290,470];
+const ST={
+ beans:{x:30,y:110,w:150,h:78,hgt:36,col:["#c9a77d","#9c7a52"],label:"Einkauf: Bohnen",spot:[105,232]},
+ machine:{x:250,y:96,w:150,h:92,hgt:58,col:["#4a4f55","#2c3035"],label:"Kaffeemaschine",spot:[325,232]},
+ lock:{x:560,y:110,w:150,h:78,hgt:44,col:["#c9ced1","#a3aaae"],label:"Brezel-Lager",lock:true}
+};
+const TABLE={x:200,y:660,w:360,h:210};
+const SEATS=[
+ {x:270,y:622,tx:270,ty:690},{x:380,y:622,tx:380,ty:690},{x:490,y:622,tx:490,ty:690},
+ {x:270,y:912,tx:270,ty:842},{x:380,y:912,tx:380,ty:842},{x:490,y:912,tx:490,ty:842},
+ {x:156,y:765,tx:228,ty:765},{x:604,y:765,tx:532,ty:765}
+];
+const NC=6,RALFSEAT=6;
+const appr=i=>i<3?[SEATS[i].x,SEATS[i].y-45]:[SEATS[i].x,SEATS[i].y+45];
+const FIELD={beans:{x:90,y:350},carry:{x:600,y:330}};
+const DC=14,CUPMAX=2*DC,COST=[15,35],MBREW=1.5,CAP=6,MBEANS=12,MCUPS=8;
+function solids(){const a=[TABLE,{x:0,y:WALL[0],w:DOOR[0],h:WALL[1]-WALL[0]},{x:DOOR[1],y:WALL[0],w:W-DOOR[1],h:WALL[1]-WALL[0]}];for(const k in ST)a.push(ST[k]);return a}
+
+// ---------- Zustand ----------
+let G=null,db=null,saving=false,again=false;
+const P={x:380,y:330,path:[],carry:[],face:1,bob:0,stuck:0};
+const COLS=["#cdb4ec","#9ec5ef","#f6b38e","#a9d8b8","#f2a7c3","#f3d77a"],HAIRS=["#3b2a20","#7a5232","#d8b26a","#222","#a04a2a","#5a3a22"];
+function newRoom(){
+  G={t:0,started:false,done:false,sp:0,spShow:0,cups:0,helpers:[],hired:{},m:{beans:0,cups:0,bt:0},okT:0,mood:0,acc:0,fx:[],red:null,pop:{},zit:0,tickT:0,
+     cs:Array.from({length:NC},(_,i)=>({sup:rf(4,16),cups:0,alert:0,col:COLS[i],hair:HAIRS[i]})),
+     run:{game:"kaffee",v:2,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),started:stamp(),t:0,cups:0,sp:0,hires:[],solved:false,abandoned:false,stars:0,width:innerWidth}};
+  P.x=380;P.y=330;P.path=[];P.carry=[];GRID=null;
+  $("ovWin").classList.remove("on");$("ovStart").classList.add("on");
+  tickMsg("<b>Flurfunk:</b> "+pick(RALF));updHud();
+}
+function tickMsg(h){$("tick").innerHTML=h;G.tickT=0}
+function updHud(){
+  const n=G.helpers.length;
+  $("goalt").textContent=`Stimmung am Tisch · Helfer ${n} von 2`;
+  $("goalb").style.width=Math.round(G.mood*100)+"%";
+  $("sp").textContent=Math.round(G.spShow)+" SP";
+}
+function bumpSP(){const e=$("sp");e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}
+
+// ---------- Ton ----------
+let AC=null;function ac(){try{return AC||(AC=new(window.AudioContext||window.webkitAudioContext)())}catch(e){return null}}
+function tone(f,d,type,vol){const A=ac();if(!A)return;const t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.type=type||"triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.08,t+.005);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(A.destination);o.start(t);o.stop(t+d+.03)}
+let drrN=0;function drr(up){tone((up?420:300)+(drrN++%6)*35,.05,"square",.035);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+function ding(){tone(988,.12);setTimeout(()=>tone(1319,.16),70)}
+function chime(){const A=ac();if(!A)return;const t=A.currentTime;[523,659,784,1047].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain(),s=t+i*.13;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.12,s+.02);g.gain.exponentialRampToValueAtTime(.001,s+.6);o.connect(g).connect(A.destination);o.start(s);o.stop(s+.65)})}
+
+// ---------- Kollision und Wegfindung ----------
+function hit(x,y,r){for(const o of solids())if(x>o.x-r&&x<o.x+o.w+r&&y>o.y-r&&y<o.y+o.h+r)return true;return x<r||y<r||x>W-r||y>H-r}
+const CELL=20,GW=Math.ceil(W/CELL),GH=Math.ceil(H/CELL);let GRID=null;
+function buildGrid(){GRID=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)GRID[j*GW+i]=hit(i*CELL+CELL/2,j*CELL+CELL/2,16)?1:0}
+const cellOf=(x,y)=>[Math.max(0,Math.min(GW-1,Math.floor(x/CELL))),Math.max(0,Math.min(GH-1,Math.floor(y/CELL)))];
+function freeNear(i,j){if(!GRID[j*GW+i])return[i,j];for(let r=1;r<12;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const a=i+di,b=j+dj;if(a>=0&&b>=0&&a<GW&&b<GH&&!GRID[b*GW+a])return[a,b]}return[i,j]}
+function los(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/8);for(let k=1;k<=n;k++){const t=k/n;if(hit(x0+(x1-x0)*t,y0+(y1-y0)*t,15))return false}return true}
+function astar(sx,sy,ex,ey){
+  const[si,sj]=freeNear(...cellOf(sx,sy)),[ei,ej]=freeNear(...cellOf(ex,ey)),S=sj*GW+si,E=ej*GW+ei;
+  const g=new Float32Array(GW*GH).fill(1e9),from=new Int32Array(GW*GH).fill(-1),open=[S];g[S]=0;
+  const h=k=>Math.hypot(k%GW-ei,Math.floor(k/GW)-ej);const inO=new Uint8Array(GW*GH);inO[S]=1;
+  let guard=0;
+  while(open.length&&guard++<6000){
+    let bi=0;for(let q=1;q<open.length;q++)if(g[open[q]]+h(open[q])<g[open[bi]]+h(open[bi]))bi=q;
+    const c=open.splice(bi,1)[0];inO[c]=0;if(c===E)break;
+    const ci=c%GW,cj=(c-ci)/GW;
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const a=ci+di,b=cj+dj;if(a<0||b<0||a>=GW||b>=GH)continue;const n=b*GW+a;if(GRID[n])continue;if(di&&dj&&(GRID[cj*GW+a]||GRID[b*GW+ci]))continue;
+      const ng=g[c]+(di&&dj?1.414:1);if(ng<g[n]){g[n]=ng;from[n]=c;if(!inO[n]){open.push(n);inO[n]=1}}}
+  }
+  if(from[E]<0&&E!==S)return null;
+  const pts=[];for(let k=E;k!==S&&k>=0;k=from[k])pts.push([(k%GW)*CELL+CELL/2,Math.floor(k/GW)*CELL+CELL/2]);pts.reverse();
+  return [pts,[ei*CELL+CELL/2,ej*CELL+CELL/2]];
+}
+function route(e,x,y){
+  x=Math.max(18,Math.min(W-18,x));y=Math.max(18,Math.min(H-18,y));
+  if(!GRID)buildGrid();
+  let goal=[x,y];
+  if(hit(x,y,15)){const r=astar(e.x,e.y,x,y);if(!r)return[];goal=r[1]}
+  if(los(e.x,e.y,goal[0],goal[1]))return[goal];
+  const r=astar(e.x,e.y,goal[0],goal[1]);if(!r)return[];
+  const raw=r[0];if(!raw.length)return[goal];raw[raw.length-1]=goal;const out=[];let cx=e.x,cy=e.y,i=0;
+  while(i<raw.length){let j=raw.length-1;while(j>i&&!los(cx,cy,raw[j][0],raw[j][1]))j--;out.push(raw[j]);[cx,cy]=raw[j];i=j+1}
+  return out;
+}
+function setTarget(x,y){P.path=route(P,x,y);P.stuck=0}
+
+// ---------- Eingabe ----------
+let cam={x:380,y:330,s:1},vw=0,vh=0,dpr=1,down=false,lastDrag=0;
+function toWorld(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/cam.s+cam.x-vw/2,(e.clientY-r.top)/cam.s+cam.y-vh/2]}
+cv.addEventListener("pointerdown",e=>{if(!G.started||G.done)return;down=true;cv.setPointerCapture(e.pointerId);ac();const[x,y]=toWorld(e);setTarget(x,y);G.fx.push({k:"tap",x,y,t:0})});
+cv.addEventListener("pointermove",e=>{if(!down)return;const n=performance.now();if(n-lastDrag<120)return;lastDrag=n;const[x,y]=toWorld(e);setTarget(x,y)});
+addEventListener("pointerup",()=>{down=false});
+
+// ---------- Spielfigur ----------
+function movePlayer(dt){
+  if(!P.path.length){P.bob*=.85;return}
+  const[tx,ty]=P.path[0],dx=tx-P.x,dy=ty-P.y,d=Math.hypot(dx,dy),st=175*dt;
+  if(d<4){P.path.shift();return}
+  const mx=dx/d*Math.min(st,d),my=dy/d*Math.min(st,d),ox=P.x,oy=P.y,R=15;
+  if(!hit(P.x+mx,P.y,R))P.x+=mx;if(!hit(P.x,P.y+my,R))P.y+=my;
+  if(Math.abs(dx)>2)P.face=dx>0?1:-1;
+  const moved=Math.hypot(P.x-ox,P.y-oy);P.bob+=moved*.09;
+  if(moved<st*.2){P.stuck+=dt;if(P.stuck>.25){P.path=[];P.stuck=0}}else P.stuck=0;
+}
+const near=(x,y,r)=>Math.hypot(P.x-x,P.y-y)<r;
+const room=c=>c.sup+DC<=CUPMAX;
+function give(i,from){
+  const c=G.cs[i],S=SEATS[i];c.sup+=DC;c.cups++;G.cups++;G.sp++;G.run.cups=G.cups;G.run.sp=G.sp;
+  G.fx.push({k:"txt",x:S.x,y:S.y-62,s:"+1 SP",t:0,small:1});
+  if(from==="player"){drr();}else tone(520+rnd(5)*30,.04,"sine",.025);
+  if(c.cups===8&&!G.zit){G.zit=1;tickMsg("<b>Flurfunk:</b> "+pick(ZITTER))}
+}
+function interact(){
+  // Kaffee an Kollegen
+  if(P.carry.includes("coffee")){
+    let best=-1;
+    for(let i=0;i<NC;i++){const S=SEATS[i];if(!near(S.x,S.y,72)||!room(G.cs[i]))continue;if(best<0||G.cs[i].sup<G.cs[best].sup)best=i}
+    if(best>=0){P.carry.splice(P.carry.lastIndexOf("coffee"),1);give(best,"player");return true}
+  }
+  const m=ST.machine,b=ST.beans;
+  if(near(m.spot[0],m.spot[1],64)){
+    const k=P.carry.lastIndexOf("bean");
+    if(k>=0&&G.m.beans<MBEANS){P.carry.splice(k,1);G.m.beans++;drr(false);return true}
+    if(!G.hired.carry&&G.m.cups>0&&P.carry.length<CAP){G.m.cups--;P.carry.push("coffee");drr(true);return true}
+  }
+  if(!G.hired.beans&&near(b.spot[0],b.spot[1],64)&&P.carry.length<CAP&&G.m.beans+P.carry.filter(x=>x==="bean").length<MBEANS-2){P.carry.push("bean");drr(true);return true}
+  return false;
+}
+
+// ---------- Helfer ----------
+function spawnHelper(k){
+  const f=FIELD[k];
+  const h={k,x:f.x,y:f.y,path:[],carry:[],state:"idle",acc:0,wait:0,ph:0,face:1,stops:[],name:HIRE[k].who,col:k==="beans"?"#f6b38e":"#9ec5ef",hair:k==="beans"?"#3b2a20":"#a04a2a"};
+  G.helpers.push(h);G.hired[k]=1;G.run.hires.push({k,at:Math.round(G.t),sp:G.sp});
+  for(let i=0;i<30;i++)G.fx.push({k:"conf",x:f.x,y:f.y-20,vx:rf(-120,120),vy:rf(-260,-80),c:["#ff6f59","#f2b01e","#e6f5c8","#9ec5ef"][rnd(4)],t:0});
+  chime();tickMsg("<b>"+HIRE[k].who+":</b> "+HIRE[k].msg);saveRun();
+}
+function moveEnt(e,dt,sp){
+  if(!e.path.length){e.ph*=.85;return true}
+  const[tx,ty]=e.path[0],dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy),st=sp*dt;
+  if(Math.abs(dx)>2)e.face=dx>0?1:-1;
+  if(d<=st){e.x=tx;e.y=ty;e.path.shift();return !e.path.length}
+  e.x+=dx/d*st;e.y+=dy/d*st;e.ph+=st*.09;return false;
+}
+function planStops(e){
+  const sup=G.cs.map(c=>c.sup),cnt={},order=[];
+  for(let n=0;n<e.carry.length;n++){let bi=-1;for(let i=0;i<NC;i++){if(sup[i]+DC>CUPMAX)continue;if(bi<0||sup[i]<sup[bi])bi=i}if(bi<0)break;sup[bi]+=DC;if(!cnt[bi]){cnt[bi]=1;order.push(bi)}}
+  const rank=[0,1,2,5,4,3];order.sort((a,b)=>rank.indexOf(a)-rank.indexOf(b));
+  return order;
+}
+function stepHelper(e,dt){
+  const speed=165;
+  if(e.k==="beans"){
+    if(e.state==="idle"){e.wait-=dt;if(e.wait<=0){e.wait=.4;if(G.m.beans<=5){e.path=route(e,...ST.beans.spot);e.state="toBeans"}}}
+    else if(e.state==="toBeans"){if(moveEnt(e,dt,speed)){e.state="load";e.acc=0}}
+    else if(e.state==="load"){e.acc+=dt;if(e.acc>=.15){e.acc=0;if(e.carry.length<CAP)e.carry.push("bean");else{e.path=route(e,...ST.machine.spot);e.state="toMachine"}}}
+    else if(e.state==="toMachine"){if(moveEnt(e,dt,speed)){e.state="unload";e.acc=0}}
+    else if(e.state==="unload"){e.acc+=dt;if(e.acc>=.15){e.acc=0;if(!e.carry.length)e.state="idle";else if(G.m.beans<MBEANS){e.carry.pop();G.m.beans++}}}
+  }else{
+    if(e.state==="idle"){
+      e.wait-=dt;
+      if(e.wait<=0){e.wait=.4;
+        if(e.carry.length){const st=planStops(e);if(st.length){e.stops=st;e.path=route(e,...appr(st[0]));e.state="go"}}
+        else if(G.m.cups>=4||(G.m.cups>0&&G.cs.some(c=>c.sup<=0))){e.path=route(e,...ST.machine.spot);e.state="toM"}}
+    }
+    else if(e.state==="toM"){if(moveEnt(e,dt,speed)){e.state="take";e.acc=0}}
+    else if(e.state==="take"){e.acc+=dt;if(e.acc>=.15){e.acc=0;
+      if(G.m.cups>0&&e.carry.length<CAP)e.carry.push("coffee"),G.m.cups--;
+      else{const st=planStops(e);if(st.length){e.stops=st;e.path=route(e,...appr(st[0]));e.state="go"}else e.state="idle"}}}
+    else if(e.state==="go"){if(moveEnt(e,dt,speed)){e.state="give";e.acc=0}}
+    else if(e.state==="give"){e.acc+=dt;if(e.acc>=.15){e.acc=0;const i=e.stops[0];
+      if(e.carry.length&&room(G.cs[i])){e.carry.pop();give(i,"helper")}
+      else{e.stops.shift();if(e.stops.length&&e.carry.length){e.path=route(e,...appr(e.stops[0]));e.state="go"}else e.state="idle"}}}
+  }
+}
+
+// ---------- Ablauf ----------
+function fieldVisible(k){if(G.hired[k])return false;return G.sp>=COST[G.helpers.length]||(G.red&&G.red.k===k)}
+function step(dt){
+  if(!G.started||G.done)return;
+  G.t+=dt;G.run.t=Math.round(G.t);
+  movePlayer(dt);
+  // Kollegen werden durstig
+  let ok=0;
+  G.cs.forEach((c,i)=>{c.sup=Math.max(0,c.sup-dt);if(c.sup>0)ok++;else{c.alert+=dt}if(c.sup>0)c.alert=0});
+  G.mood+=(ok/NC-G.mood)*Math.min(1,dt*2);
+  // Maschine
+  const m=G.m;if(m.beans>0&&m.cups<MCUPS){m.bt+=dt;if(m.bt>=MBREW){m.bt=0;m.cups++;m.beans--;tone(660,.05,"sine",.03)}}else m.bt=0;
+  // Spieler
+  G.acc+=dt;if(G.acc>=.15){G.acc=0;interact()}
+  // Helfer
+  for(const h of G.helpers)stepHelper(h,dt);
+  // Mitarbeiter-Felder
+  const n=G.helpers.length;
+  if(n<2){
+    for(const k in FIELD){
+      const vis=fieldVisible(k);
+      if(vis&&G.pop[k]==null){G.pop[k]=G.t;ding();tickMsg("<b>Neuer Mitarbeiter!</b> Stell dich auf das leuchtende Feld und löse Social Points ein.")}
+      if(!vis)G.pop[k]=null;
+    }
+    const f=G.red;
+    const k=Object.keys(FIELD).find(k=>fieldVisible(k)&&Math.hypot(P.x-FIELD[k].x,P.y-FIELD[k].y)<58&&G.sp>=COST[n]);
+    if(k){
+      if(!f||f.k!==k)G.red={k,t:0};
+      G.red.t+=dt;
+      G.spShow=G.sp-COST[n]*Math.min(1,G.red.t/1.2);
+      if(G.acc<.01&&Math.random()<.5)tone(500+G.red.t*400,.03,"sine",.02);
+      if(G.red.t>=1.2){G.sp-=COST[n];G.spShow=G.sp;G.red=null;bumpSP();spawnHelper(k)}
+    }else if(f){G.red=null}
+  }
+  if(!G.red)G.spShow+=(G.sp-G.spShow)*Math.min(1,dt*10);
+  // Raum geschafft?
+  if(G.helpers.length===2){
+    if(G.mood>=.83)G.okT+=dt;else G.okT=Math.max(0,G.okT-dt*.5);
+    if(G.okT>=12)won();
+  }
+  G.tickT+=dt;if(G.tickT>16)tickMsg("<b>Flurfunk:</b> "+pick(RALF));
+  if(G.helpers.length===0&&G.tickT>1){const h=hint();if(h&&h.msg!==G.lastHint){G.lastHint=h.msg;tickMsg(h.msg)}}
+  updHud();
+}
+function hint(){
+  const c=P.carry,m=G.m;
+  if(c.includes("coffee")){let b=-1;for(let i=0;i<NC;i++)if(room(G.cs[i])&&(b<0||G.cs[i].sup<G.cs[b].sup))b=i;if(b>=0){const a=appr(b);return {x:SEATS[b].x,y:SEATS[b].y,msg:"Ab zum Tisch! Bring den Kaffee zu dem Kollegen, der am durstigsten ist."}}}
+  if(c.includes("bean"))return {x:ST.machine.spot[0],y:ST.machine.spot[1],msg:"Bring die Bohnen zur Kaffeemaschine. Jede Bohne wird eine Tasse."};
+  if(m.cups>0&&c.length<CAP)return {x:ST.machine.spot[0],y:ST.machine.spot[1],msg:"Der Kaffee ist fertig. Hol ihn an der Maschine ab."};
+  if(m.beans>0)return {x:ST.machine.spot[0],y:ST.machine.spot[1],msg:"Die Maschine brüht. Kurz warten, dann abholen."};
+  return {x:ST.beans.spot[0],y:ST.beans.spot[1],msg:"Los geht's: Hol Bohnen beim Einkauf, im Regal links oben. Bleib kurz stehen."};
+}
+function stars(){return G.t<=200?3:G.t<=290?2:1}
+function runData(){return {...G.run,t:Math.round(G.t),cups:G.cups,sp:G.sp,saved:stamp()}}
+window.fbRun=()=>{try{return runData()}catch(e){return{}}};
+async function saveRun(){if(!G)return;if(saving){again=true;return}saving=true;try{await sbSaveRun(runData())}catch(e){}saving=false;if(again){again=false;saveRun()}}
+function won(){
+  if(G.done)return;G.done=true;
+  const st=stars();G.run.solved=true;G.run.stars=st;saveRun();
+  const best=load("kr-best",null);if(!best||G.t<best.t)save("kr-best",{t:Math.round(G.t),stars:st});
+  save("kr-room1",true);
+  chime();G.party=0;G.conf=null;
+  $("wS").textContent="★".repeat(st)+"☆".repeat(3-st);
+  $("wQ").textContent=pick(WINQ);
+  $("wC").textContent=G.cups;$("wSP").textContent=G.run.sp;
+  $("wStat").textContent=`${fmt(G.t)} min bis alles automatisiert war`;
+  setTimeout(()=>{$("ovWin").classList.add("on");$("again").focus()},CALM?400:1800);
+}
+
+// ---------- Zeichnen ----------
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function box(o,top,front,hgt){ctx.fillStyle="rgba(0,0,0,.16)";rr(o.x+4,o.y+6,o.w,o.h,10);ctx.fill();ctx.fillStyle=front;rr(o.x,o.y-hgt+o.h-12,o.w,hgt+12,10);ctx.fill();ctx.fillStyle=top;rr(o.x,o.y-hgt,o.w,o.h,10);ctx.fill()}
+const EF='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+function emoji(e,x,y,s){ctx.font=`${s}px ${EF}`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(e,x,y)}
+function item(t,x,y,s){
+  if(t==="bean"){ctx.fillStyle="#7a4f2c";rr(x-s*.38,y-s*.45,s*.76,s*.9,s*.16);ctx.fill();ctx.fillStyle="#c9a77d";rr(x-s*.28,y-s*.12,s*.56,s*.3,s*.06);ctx.fill();ctx.fillStyle="#4a2c14";ctx.beginPath();ctx.ellipse(x,y+.02*s,s*.09,s*.06,0,0,7);ctx.fill();return}
+  emoji("☕",x,y,s);
+}
+function label(t,x,y,sub){ctx.font='600 13px Inter,system-ui,sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";const w=ctx.measureText(t).width+16;ctx.fillStyle="rgba(255,255,255,.92)";rr(x-w/2,y-11,w,22,11);ctx.fill();ctx.fillStyle="#0e3b33";ctx.fillText(t,x,y+.5)}
+function person(x,y,body,hair,o){
+  o=o||{};const bob=o.bob||0;
+  ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(x,y+4,17,8,0,0,7);ctx.fill();
+  ctx.fillStyle=body;rr(x-14,y-30+bob,28,32,12);ctx.fill();
+  ctx.fillStyle="#f2c9a5";ctx.beginPath();ctx.arc(x,y-40+bob,12,0,7);ctx.fill();
+  ctx.fillStyle=hair;ctx.beginPath();ctx.arc(x,y-43+bob,12.5,Math.PI*1.05,Math.PI*1.95);ctx.fill();
+  if(o.legs){const a=Math.sin(o.legs)*5;ctx.fillStyle="#2b3a36";rr(x-9+a,y-2,7,8,3);ctx.fill();rr(x+2-a,y-2,7,8,3);ctx.fill()}
+}
+function stack(list,x,y){if(!list.length)return;ctx.fillStyle="#cfd6d4";rr(x-18,y+4,36,6,3);ctx.fill();list.forEach((t,i)=>item(t,x+((i%2)?6:-6),y-6-i*15,22))}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(dpr*cam.s,0,0,dpr*cam.s,dpr*(vw/2-cam.x)*cam.s,dpr*(vh/2-cam.y)*cam.s);
+  // Böden
+  ctx.fillStyle="#efe6d6";ctx.fillRect(0,0,W,WALL[0]);
+  ctx.fillStyle="#e6dbc7";for(let x=0;x<W;x+=60)for(let y=0;y<WALL[0];y+=60)if((x+y)/60%2===0)ctx.fillRect(x,y,60,60);
+  ctx.fillStyle="#b9c7cc";ctx.fillRect(0,WALL[1],W,H-WALL[1]);
+  ctx.fillStyle="rgba(255,255,255,.06)";for(let y=WALL[1];y<H;y+=16)ctx.fillRect(0,y,W,8);
+  // Wände
+  ctx.fillStyle="#d7e7e1";ctx.fillRect(0,0,W,40);ctx.fillStyle="#bcd0c8";ctx.fillRect(0,34,W,8);
+  for(let x=60;x<W;x+=210){ctx.fillStyle="#9fd3e8";rr(x,6,120,26,4);ctx.fill()}
+  ctx.fillStyle="#7d8f88";ctx.fillRect(0,WALL[0],DOOR[0],WALL[1]-WALL[0]);ctx.fillRect(DOOR[1],WALL[0],W-DOOR[1],WALL[1]-WALL[0]);
+  ctx.fillStyle="#5f706a";ctx.fillRect(0,WALL[1]-6,DOOR[0],6);ctx.fillRect(DOOR[1],WALL[0]+(WALL[1]-WALL[0])-6,W-DOOR[1],6);
+  label("Kaffeeküche",110,70);label("Meetingraum",140,WALL[1]+32);
+  // Deko Meetingraum
+  ctx.fillStyle="#7a5b3e";ctx.beginPath();ctx.ellipse(705,1040,22,11,0,0,7);ctx.fill();ctx.fillStyle="#5bae6f";ctx.beginPath();ctx.arc(705,1012,26,0,7);ctx.fill();ctx.fillStyle="#4a9b5e";ctx.beginPath();ctx.arc(690,1022,17,0,7);ctx.fill();
+  ctx.fillStyle="#2b3a36";rr(300,530,160,16,4);ctx.fill();ctx.fillStyle="#3c4a46";rr(305,500,150,34,4);ctx.fill();ctx.fillStyle="#9fe0dc";ctx.font='600 13px Inter,sans-serif';ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("Agenda: TOP 1 Kaffee",380,521);
+  // Stationen
+  for(const k in ST){const s=ST[k];
+    if(s.lock){ctx.globalAlpha=.8;box(s,s.col[0],s.col[1],s.hgt);ctx.globalAlpha=1;emoji("🔒",s.x+s.w/2,s.y-s.hgt+s.h/2,30);label(s.label,s.x+s.w/2,s.y+s.h+20);continue}
+    box(s,s.col[0],s.col[1],s.hgt);
+    if(k==="beans"){for(let i=0;i<8;i++){item("bean",s.x+20+(i%4)*37,s.y-s.hgt+22+Math.floor(i/4)*26,24)}}
+    label(s.label,s.x+s.w/2,s.y+s.h+20);
+  }
+  // Maschine Details
+  {const mc=ST.machine,x=mc.x,y=mc.y-mc.hgt,m=G.m;
+   const empty=m.beans===0&&m.cups===0;
+   ctx.fillStyle=empty?"#ffd7cf":"#9fe0dc";rr(x+14,y+12,54,26,5);ctx.fill();ctx.fillStyle=empty?"#a3261a":"#0e3b33";ctx.font='700 11px Inter,sans-serif';ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText(empty?"leer!":m.beans?"brüht…":"bereit",x+41,y+29);
+   ctx.fillStyle="#8a6a4f";rr(x+80,y+10,56,32,6);ctx.fill();for(let i=0;i<Math.min(m.beans,12);i++){ctx.fillStyle="#4a2c14";ctx.beginPath();ctx.ellipse(x+88+(i%4)*14,y+18+Math.floor(i/4)*9,5,3.5,0,0,7);ctx.fill()}
+   ctx.fillStyle="#d9d4cb";rr(x+10,y+50,mc.w-20,34,6);ctx.fill();for(let i=0;i<m.cups;i++)item("coffee",x+22+i*15,y+66,18);
+   if(m.beans>0&&m.cups<MCUPS){const f=m.bt/MBREW;ctx.strokeStyle="#e6f5c8";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x+mc.w-18,y+24,11,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke()}}
+  // Tisch
+  box(TABLE,"#a8835e","#7d5f42",22);ctx.fillStyle="rgba(255,255,255,.08)";rr(TABLE.x+16,TABLE.y-6,TABLE.w-32,TABLE.h-32,8);ctx.fill();
+  for(let i=0;i<3;i++){ctx.fillStyle="#fff";rr(TABLE.x+70+i*95,TABLE.y+70,40,52,3);ctx.fill();ctx.fillStyle="#ccc";for(let j=0;j<4;j++)ctx.fillRect(TABLE.x+76+i*95,TABLE.y+80+j*9,28,3)}
+  // Kollegen
+  for(let i=0;i<8;i++){
+    const S=SEATS[i];ctx.fillStyle="#3c4a46";rr(S.x-18,S.y-10,36,26,8);ctx.fill();
+    if(i===RALFSEAT){ctx.fillStyle="#2b2b2b";rr(S.tx-26,S.ty-26,52,34,4);ctx.fill();ctx.fillStyle="#1d2b44";rr(S.tx-23,S.ty-23,46,27,3);ctx.fill();ctx.fillStyle="#fff";ctx.font='700 9px Inter,sans-serif';ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("Ralf",S.tx,S.ty-12);ctx.font='500 8px Inter,sans-serif';ctx.fillText("Kamera aus",S.tx,S.ty-2);ctx.fillStyle="#d2402c";ctx.beginPath();ctx.arc(S.tx+17,S.ty-18,3,0,7);ctx.fill();continue}
+    if(i>=NC)continue;
+    const c=G.cs[i],jit=c.cups>=8?Math.sin(G.t*38+i*2)*1.8:0;
+    person(S.x+jit,S.y+6,c.col,c.hair,{bob:Math.sin(G.t*2+i)*.6});
+    // Tassen vor dem Platz
+    const n=Math.min(2,Math.ceil(c.sup/DC));for(let k=0;k<n;k++)item("coffee",S.tx+(k-(n-1)/2)*20,S.ty,22);
+    // Durst-Balken und Sprechblase
+    const f=Math.min(1,c.sup/CUPMAX),by=S.y-70;
+    if(c.sup<=0){const p=1+Math.sin(G.t*9)*.06;ctx.save();ctx.translate(S.x,by);ctx.scale(p,p);ctx.fillStyle="#fff";ctx.strokeStyle="#d2402c";ctx.lineWidth=2.5;rr(-19,-19,38,34,11);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-6,14);ctx.lineTo(0,22);ctx.lineTo(6,14);ctx.fillStyle="#fff";ctx.fill();emoji("☕",0,-3,22);ctx.restore()}
+    else{ctx.fillStyle="rgba(0,0,0,.18)";rr(S.x-22,by+6,44,7,3.5);ctx.fill();ctx.fillStyle=f>.5?"#3aa35b":f>.22?"#f2b01e":"#d2402c";rr(S.x-22,by+6,44*f,7,3.5);ctx.fill()}
+  }
+  // Mitarbeiter-Felder
+  const n=G.helpers.length;
+  for(const k in FIELD){
+    if(G.hired[k]||G.pop[k]==null)continue;
+    const f=FIELD[k],a=Math.min(1,(G.t-G.pop[k])/.35),sc=CALM?1:(a<1?.3+.7*a+Math.sin(a*Math.PI)*.18:1+Math.sin(G.t*4)*.02);
+    ctx.save();ctx.translate(f.x,f.y);ctx.scale(sc,sc);
+    ctx.fillStyle="rgba(0,0,0,.14)";rr(-64,-30,134,84,16);ctx.fill();
+    ctx.fillStyle="rgba(230,245,200,.95)";rr(-66,-38,132,80,16);ctx.fill();ctx.strokeStyle="#00463c";ctx.lineWidth=3;ctx.setLineDash([9,6]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#00463c";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.font='700 14px "Inter Tight",Inter,sans-serif';ctx.fillText("Neuer Mitarbeiter",0,-16);
+    ctx.font='500 12px Inter,sans-serif';ctx.fillText(k==="beans"?"holt die Bohnen":"bringt den Kaffee",0,2);
+    ctx.font='700 15px "Inter Tight",Inter,sans-serif';ctx.fillText(COST[n]+" Social Points",0,26);
+    if(G.red&&G.red.k===k){ctx.strokeStyle="#ff6f59";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();ctx.arc(0,2,46,-Math.PI/2,-Math.PI/2+Math.min(1,G.red.t/1.2)*Math.PI*2);ctx.stroke();ctx.lineCap="butt"}
+    ctx.restore();
+  }
+  // Helfer
+  for(const h of G.helpers){person(h.x,h.y,h.col,h.hair,{bob:Math.abs(Math.sin(h.ph))*-3,legs:h.path.length?h.ph:0});
+    ctx.font='700 10px Inter,sans-serif';ctx.textAlign="center";ctx.textBaseline="alphabetic";const w=ctx.measureText(h.name).width+10;ctx.fillStyle="rgba(255,255,255,.9)";rr(h.x-w/2,h.y-70,w,16,8);ctx.fill();ctx.fillStyle="#0e3b33";ctx.fillText(h.name,h.x,h.y-58);
+    stack(h.carry,h.x,h.y-86)}
+  // Ziel-Ring
+  if(P.path.length){const[tx,ty]=P.path[P.path.length-1];ctx.strokeStyle="rgba(0,70,60,.45)";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(tx,ty,14,7,0,0,7);ctx.stroke()}
+  // Hinweis
+  let hp=null;
+  if(G.started&&!G.done){
+    const fk=Object.keys(FIELD).find(k=>!G.hired[k]&&G.pop[k]!=null);
+    if(fk)hp={x:FIELD[fk].x,y:FIELD[fk].y};else if(G.helpers.length===0)hp=hint();
+    if(hp){const r=22+Math.sin(G.t*6)*5;ctx.strokeStyle="rgba(255,111,89,.85)";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(hp.x,hp.y+8,r,r*.5,0,0,7);ctx.stroke()}
+  }
+  // Spielerin
+  const bob=Math.abs(Math.sin(P.bob))*-3;
+  person(P.x,P.y,"#e6f5c8","#5a3a22",{bob,legs:P.path.length?P.bob:0});
+  ctx.fillStyle="#00463c";ctx.font='700 9px Inter,sans-serif';ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("PRAKTI",P.x,P.y-12+bob);
+  stack(P.carry,P.x,P.y-62+bob);
+  if(P.carry.length>=CAP)label("voll",P.x,P.y+24);
+  // Effekte
+  G.fx=G.fx.filter(f=>{f.t+=1/60;
+    if(f.k==="tap"){ctx.strokeStyle=`rgba(255,255,255,${1-f.t*2})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+f.t*50,4+f.t*25,0,0,7);ctx.stroke();return f.t<.5}
+    if(f.k==="conf"){f.vy+=10;f.x+=f.vx/60;f.y+=f.vy/60;ctx.fillStyle=f.c;ctx.fillRect(f.x-4,f.y-2,8,4);return f.t<1.4}
+    ctx.globalAlpha=Math.max(0,1-f.t/1.1);ctx.font=`700 ${f.small?13:16}px "Inter Tight",Inter,sans-serif`;ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.lineWidth=4;ctx.strokeStyle="#fff";ctx.strokeText(f.s,f.x,f.y-f.t*34);ctx.fillStyle="#00463c";ctx.fillText(f.s,f.x,f.y-f.t*34);ctx.globalAlpha=1;return f.t<1.1});
+  // Pfeil am Rand
+  if(hp){const sx=(hp.x-cam.x)*cam.s+vw/2,sy=(hp.y-cam.y)*cam.s+vh/2;if(sx<0||sy<0||sx>vw||sy>vh){
+    ctx.setTransform(dpr,0,0,dpr,0,0);const ax=Math.max(26,Math.min(vw-26,sx)),ay=Math.max(26,Math.min(vh-26,sy)),a=Math.atan2(sy-vh/2,sx-vw/2);
+    ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle="#ff6f59";ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-10,-12);ctx.lineTo(-4,0);ctx.lineTo(-10,12);ctx.fill();ctx.restore()}}
+}
+function resize(){
+  const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);vw=r.width;vh=r.height;
+  cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);
+  cam.s=Math.max(.8,Math.min(1.5,vw/400));
+}
+function follow(dt){
+  const hw=vw/2/cam.s,hh=vh/2/cam.s;
+  const tx=Math.max(hw,Math.min(W-hw,P.x)),ty=Math.max(hh,Math.min(H-hh,P.y-30));
+  const k=Math.min(1,dt*6);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+  if(W<hw*2)cam.x=W/2;
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(G){if(!window.__pause)step(dt);follow(dt);draw()}
+  requestAnimationFrame(loop);
+}
+addEventListener("resize",resize);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&G&&G.started&&!G.done&&G.cups>0){G.run.abandoned=true;saveRun()}last=performance.now()});
+$("go").onclick=()=>{ac();$("ovStart").classList.remove("on");G.started=true;last=performance.now();tickMsg(hint().msg)};
+$("again").onclick=()=>{newRoom()};
+resize();newRoom();cam.x=P.x;cam.y=P.y;
+requestAnimationFrame(loop);
+window.__G=()=>({G,P,ST,FIELD,SEATS,go:setTarget,COST,DC});window.__step=step;
+}
+</script>
+<script>window.FB_GAME="kaffee"</script><script src="supa.js"></script><script src="feedback.js"></script>
+</body>
+</html>

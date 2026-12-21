@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empfang</title>
+<meta name="claude:search" content="Empfang ist ein Reaktionsspiel im Büro-Look nach dem Prinzip von Dobble: Im Konferenzraum liegt auf jedem Platz noch das Chaos vom letzten Meeting. Genau ein Teil passt zu dem, was schon auf dem Aufräumwagen liegt. Wer es schnell antippt, räumt den Platz auf, und der wartende Gast darf sich setzen. Die Gäste werden immer genervter. Stufen mit mehr Besuchern, gedrehten und verschieden großen Symbolen, Countdown bis der Vorstand kommt, Sterne.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1413);--ink:light-dark(#121816,#eef3f1);--soft:light-dark(#5b6763,#a9b5b1);--band:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--line:light-dark(#e3e8e6,#26302d);--card:light-dark(#f4f7f6,#18201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:600 15px/1 Inter,system-ui,sans-serif;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:16px max(5vw,16px) 18px}
+header .in{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+header a{color:var(--lime);font-weight:600;text-decoration:none;display:inline-block;margin-bottom:4px}
+header h1{font-size:clamp(30px,6vw,46px)}
+header p{margin:4px 0 0;color:var(--lime);max-width:54ch}
+.lvl{font:700 18px/1 "Inter Tight",sans-serif;background:var(--lime);color:var(--band);padding:12px 16px;border-radius:10px}
+</style>
+<header>
+  <div class="in">
+    <div>
+      <a href="index.html">← Zur Übersicht</a>
+      <h1>Empfang</h1>
+      <p>Auf jedem Konferenzplatz liegt noch das Chaos vom letzten Meeting. Räum auf, bevor die Gäste die Geduld verlieren!</p>
+    </div>
+    <div class="lvl" id="lvl">Stufe 1</div>
+  </div>
+</header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:16px max(5vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}}
+.ralf{background:#fff3b8;color:#4a3d00;border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.4;margin:0 0 10px;box-shadow:0 2px 0 #e8d77f}
+.ralf b{font-weight:700}
+.bar{scroll-margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.cnt{font:700 17px/1.2 "Inter Tight",sans-serif}
+.clock{font:700 20px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;padding:8px 12px;border-radius:999px;background:var(--card)}
+.clock.warn{background:#ffe1d9;color:#a3261a}.clock.late{background:#d2402c;color:#fff}
+.meet{height:6px;background:var(--line);border-radius:3px;margin:0 0 12px;overflow:hidden}
+.meet i{display:block;height:100%;width:100%;background:var(--band);transition:width 1s linear}
+.who{min-height:3.2em;color:var(--soft);font-size:15px;margin:0 0 10px}
+.who b{color:var(--ink)}
+.who .m{font-size:20px;vertical-align:-3px;display:inline-block}
+.who .m.angry{animation:shake .4s ease infinite}
+.who q{display:block;font-style:italic;color:#a3261a;quotes:"„" "“"}
+.who .q2{display:block;color:var(--soft);font-size:13px}
+#desk{display:grid;grid-template-columns:1fr;gap:12px;justify-items:center;background:#3b2f25;border-radius:16px;padding:14px 12px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media(min-width:560px){#desk{grid-template-columns:1fr 1fr}}
+.side{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.side .lab{font:600 12px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f1e6d4}
+.card{position:relative;width:min(100%,var(--cs));aspect-ratio:1;border-radius:50%;background:#fffdf8;box-shadow:0 4px 0 rgba(0,0,0,.25),inset 0 0 0 6px var(--rim)}
+.card.badge{--rim:#f3d77a}.card.mine{--rim:#9fe0dc}
+.sym{position:absolute;border:0;background:none;padding:0;min-height:0;border-radius:50%;display:grid;place-items:center;line-height:1;cursor:pointer;transform:translate(-50%,-50%);-webkit-tap-highlight-color:transparent}
+.sym span{display:block;transform:rotate(var(--r)) scale(var(--k));transition:transform .15s}
+.sym:active span{transform:rotate(var(--r)) scale(calc(var(--k)*.9))}
+.sym.hit span{animation:pop .5s ease both}
+.sym.bad{background:rgba(210,64,44,.18)}
+@keyframes pop{0%{transform:rotate(var(--r)) scale(var(--k))}40%{transform:rotate(0) scale(calc(var(--k)*1.45))}100%{transform:rotate(0) scale(calc(var(--k)*1.2))}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.card.shake{animation:shake .35s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-24px) scale(.9)}to{opacity:1;transform:none}}
+.card.in{animation:slideIn .28s ease both}
+.msg{min-height:1.5em;color:var(--soft);font-size:15px;margin-top:10px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);padding:0 16px}
+.tools button.main{background:var(--band);color:#fff;border-color:var(--band)}
+.go{position:absolute;inset:0;display:grid;place-items:center;border-radius:16px;background:rgba(59,47,37,.92);z-index:2}
+.go button{background:var(--lime);color:var(--band);border:0;padding:0 26px;font-size:17px;min-height:52px}
+.wrap{position:relative}
+</style>
+<main>
+  <section aria-label="Empfangstresen">
+    <p class="ralf" id="ralf" aria-live="polite"></p>
+    <div class="bar">
+      <div class="cnt" id="cnt">Plätze aufgeräumt 0 von 10</div>
+      <div class="clock" id="clock">Meeting in 1:00</div>
+    </div>
+    <div class="meet"><i id="meetbar"></i></div>
+    <p class="who" id="who"></p>
+    <div class="wrap">
+      <div id="desk">
+        <div class="side"><span class="lab" id="placeLab">Platz 1 · Chaos</span><div class="card badge" id="cb"></div></div>
+        <div class="side"><span class="lab">Dein Aufräumwagen</span><div class="card mine" id="cm"></div></div>
+      </div>
+      <div class="go" id="go"><button id="gobtn">Empfang öffnen</button></div>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="tools">
+      <button id="restart" class="main">Neu anfangen</button>
+    </div>
+  </section>
+
+<style>
+aside{display:grid;gap:16px}
+.box{background:var(--card);border-radius:14px;padding:18px 20px}
+.box h2{font-size:22px;margin-bottom:10px}
+.box ol{margin:0;padding-left:1.2em}.box li{margin:6px 0}
+.note{font-size:13px;color:var(--soft)}
+</style>
+  <aside>
+    <div class="box">
+      <h2>Spielregeln</h2>
+      <ol>
+        <li>Auf dem Platz und auf deinem Aufräumwagen ist immer genau ein Teil gleich.</li>
+        <li>Tippe dieses Teil an, egal wo. Dann räumst du den ganzen Platz ab, und der Gast setzt sich.</li>
+        <li>Alles vom Platz landet auf deinem Wagen, und der nächste Platz ist dran.</li>
+        <li>Ein falscher Tipp kostet drei Sekunden. Und die Gäste schauen schon so.</li>
+      </ol>
+      <p class="note">Mit jeder Stufe kommen mehr Gäste und ein Teil mehr pro Platz dazu, bis zehn. Ab Stufe 2 liegen die Symbole schief und werden immer unterschiedlicher groß. Alle Gäste sitzen, bevor das Meeting beginnt, gibt drei Sterne.</p>
+    </div>
+  </aside>
+</main>
+
+<style>
+.win{position:fixed;inset:0;background:rgba(0,30,25,.55);display:none;place-items:center;padding:16px;z-index:5}
+.win.on{display:grid;animation:fadeIn .3s ease both}
+.win.on>div{animation:rise .5s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(48px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-14px) scale(1.05)}70%{transform:translateY(2px)}100%{transform:none}}
+.fin .card{animation:hop .6s ease both;animation-delay:var(--d)}
+.win>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:26px 24px;max-width:420px;width:100%;border-top:8px solid var(--band)}
+.win h2{font-size:30px;margin-bottom:8px}.win p{margin:0 0 6px}
+.stars{font:700 34px/1 "Inter Tight",sans-serif;color:#f2b01e;letter-spacing:4px;margin:6px 0}
+.win button{width:100%;margin-top:14px;background:var(--band);color:#fff;border:0}
+</style>
+<div class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div>
+    <h2 id="wt">Alle Gäste sitzen</h2>
+    <div class="stars" id="wstars"></div>
+    <p id="wq"></p>
+    <p class="note" id="wstat"></p>
+    <button id="wnext">Nächste Stufe</button>
+  </div>
+</div>
+
+<script>
+{
+// Büro-Symbole. Je zwei aufeinanderfolgende Karten teilen genau ein Symbol.
+const SYM=["☕","📎","📌","✏️","📁","📊","📈","📉","🗂️","📋","🖨️","💻","⌨️","🖱️","📞","📠","✉️","📦","🗓️","⏰","🔑","🏷️","🥨","🍎","💧","🧾","🖊️","📏","✂️","🗑️","💼","🍪","🍌","📚","📒","📝","📐","🔒","💡","🔋","📷","🎧","🗄️","📣","🔖","🧃","🪴","🚪","🧯","📅"];
+const VIS=["Herr Wichtig, Unternehmensberater","Frau Kaiser von der Wirtschaftsprüfung","der Paketbote, wie immer im Laufschritt","ein Bewerber, 40 Minuten zu früh","Herr Huber, der eigentlich zu Ralf will","eine Kollegin aus der Tochterfirma","der Techniker für den Drucker","der Pizzabote für den Lenkungskreis","eine Delegation aus der Zentrale","Frau Neumann an ihrem ersten Arbeitstag","Herr Lang, zu früh für 14 Uhr","der Mann vom TÜV","jemand, der „nur kurz was abgeben“ will","ein Interim-Manager (Tag 1 von 3)","der Fensterputzer","ein externer Agile Coach","Frau Dr. Berg, Key Account","der Caterer mit 40 Butterbrezeln","zwei Praktikanten, die sich verlaufen haben","Herr Sommer vom Betriebsrat","ein Kunde ohne Termin, aber mit Meinung","die Kollegin, die ihren Ausweis vergessen hat"];
+const RALF=["Ralfs Platz ist seit 2019 reserviert. Aufgeräumt wurde er nie.","Auf einem Platz liegt Ralfs Kaffeetasse. Warm. Von Ralf keine Spur.","Ralf hat Besuch angekündigt. Für 15 Uhr. Seit 2019.","Am Empfang liegt ein Ausweis für Ralf. Abgeholt hat ihn noch nie jemand.","Ralf hat sich heute angeblich eingecheckt. Die Kamera zeigt nur einen Kaffeebecher.","Für Ralf gibt es eine Durchwahl am Empfang. Es geht immer die Mailbox ran.","Ralfs Besuch wartet seit Montag in der Lobby. Er hat sich gut eingelebt.","Ralf hat den Empfang gebeten, ihn zu verleugnen. Niemand weiß, wie man das merkt."];
+const QUOTES=["Alle Plätze blitzblank, alle Gäste sitzen. Einer fragt, ob hier gerade umgebaut wurde.","Der Konferenzraum sieht aus wie im Imagefilm. Leider ist keiner von der Presse da.","Alle Besucher sitzen mit Kaffee in der Lobby. Der Vorstand ist beeindruckt.","Der Empfang läuft so glatt, dass jemand fragt, ob hier umstrukturiert wird.","Kein Besucher hat sich verlaufen. Das ist ein neuer Rekord.","Der Unternehmensberater ist eingecheckt und hat schon eine Rechnung dabei.","Sogar der Drucker-Techniker hat einen Ausweis. Der Drucker ist trotzdem kaputt.","Alle Gäste eingecheckt. Einer fragt, was die Firma eigentlich macht. Niemand antwortet.","Die Lobby ist leer, der Kaffee ist warm, die Laune ist gut. Verdächtig.","Der Vorstand läuft durch eine aufgeräumte Lobby und merkt nichts. Perfekt.","Ralf ruft an und lässt ausrichten: „Gut gemacht.“ Gesehen hat ihn keiner."];
+const LATE=["Alle sitzen. Zwei Gäste haben sich in der Wartezeit kennengelernt und gründen ein Start-up.","Der Vorstand stand kurz in der Schlange. Er fand es „interessant“.","Ein Besucher ist im Wartebereich eingeschlafen. Man lässt ihn.","Zu spät, aber alle drin. Der Pizzabote war schneller als der Lenkungskreis.","Die Schlange reichte bis zum Parkhaus. Morgen gibt es ein Meeting dazu.","Alle eingecheckt. Die Delegation aus der Zentrale hat es notiert."];
+const BAGS={};function pick(list){const k=list[0];let b=BAGS[k];if(!b||!b.length){b=BAGS[k]=list.map((_,i)=>i);for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}}return list[b.pop()]}
+const $=id=>document.getElementById(id);
+const msg=$("msg"),clock=$("clock"),cb=$("cb"),cm=$("cm");
+function rnd(k){return Math.floor(Math.random()*k)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function stamp(){const d=new Date(),p=x=>String(x).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+
+function symsFor(l){return Math.min(5+l,10)}            // Stufe 1: 6 Symbole … ab Stufe 5: 10
+function visitorsFor(l){return Math.min(8+2*(l-1),16)}
+function limitFor(l){return Math.round(visitorsFor(l)*(3+.5*symsFor(l)))+10}
+function spread(l){return l<=1?[1,1]:l===2?[.8,1.2]:l===3?[.65,1.4]:[.55,1.55]}
+const PEN=3;
+
+// Layout wie Dobble: verschieden große Symbole, frei verteilt, ohne Überlappung
+function layout(cardSyms,l){
+  const k=cardSyms.length,[lo,hi]=spread(l);
+  let base=Math.sqrt(1900/k)*1.62;           // Grunddurchmesser in % der Karte
+  for(let tries=0;tries<60;tries++){
+    const f=cardSyms.map((s,i)=>lo+(hi-lo)*(k>1?i/(k-1):0.5));   // gleichmäßig von klein bis groß
+    shuffle(f);
+    const items=shuffle(cardSyms.slice()).map((s,i)=>({s,d:base*f[i]})).sort((a,b)=>b.d-a.d);
+    const placed=[];let ok=true;
+    for(const it of items){
+      let done=false;
+      for(let t=0;t<500&&!done;t++){
+        const R=45-it.d/2;if(R<0)break;
+        const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*R,x=50+r*Math.cos(a),y=50+r*Math.sin(a);
+        if(placed.every(o=>Math.hypot(o.x-x,o.y-y)>=(o.d+it.d)/2*.9)){placed.push({...it,x:+x.toFixed(1),y:+y.toFixed(1),r:l<=1?0:rnd(360)});done=true}
+      }
+      if(!done){ok=false;break}
+    }
+    if(ok)return placed;
+    if(tries%6===5)base*=.96;
+  }
+  return cardSyms.map((s,i)=>({s,d:14,x:50+30*Math.cos(i),y:50+30*Math.sin(i),r:0}));
+}
+function newCard(k,prev){
+  if(!prev)return shuffle(SYM.map((_,i)=>i)).slice(0,k);
+  const p=prev.map(o=>o.s),share=p[rnd(p.length)],rest=shuffle(SYM.map((_,i)=>i).filter(i=>!p.includes(i)));
+  return [share,...rest.slice(0,k-1)];
+}
+
+let CS=300,S=null,timer=null,db=null,saving=false,again=false,lock=false;
+function fresh(l){
+  const v=visitorsFor(l),k=symsFor(l);
+  S={l,k,n:0,v,t:0,pen:0,wrong:0,done:false,started:false,last:0,
+     mine:null,badge:null,who:"",wait:0,gripe:"",
+     run:{game:"empfang",id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),level:l,visitors:v,symbols:k,started:stamp(),wrong:0,times:[],solved:false,abandoned:false,stars:0,t:0,width:innerWidth}};
+  S.mine=layout(newCard(k),l);S.badge=layout(newCard(k,S.mine),l);S.who=pick(VIS);
+}
+function cardHTML(arr,side){
+  return arr.map(o=>`<button class="sym" data-side="${side}" data-s="${o.s}" style="left:${o.x}%;top:${o.y}%;width:${o.d}%;height:${o.d}%;font-size:${(o.d*CS/100*.74).toFixed(1)}px;--r:${o.r}deg;--k:1" aria-label="${SYM[o.s]}"><span>${SYM[o.s]}</span></button>`).join("");
+}
+function sizeCards(){
+  const twoCol=innerWidth>=560;
+  const deskW=$("desk").clientWidth-24;
+  let cs=twoCol?Math.min((deskW-12)/2,330):Math.min(deskW,Math.max(200,(innerHeight-200)/2),330);
+  document.documentElement.style.setProperty("--cs",cs+"px");
+  CS=cs;
+}
+function render(anim){
+  $("lvl").textContent=`Stufe ${S.l}`;
+  cb.innerHTML=cardHTML(S.badge,"b");cm.innerHTML=cardHTML(S.mine,"m");
+  if(anim){cb.classList.remove("in");void cb.offsetWidth;cb.classList.add("in")}
+  $("cnt").textContent=`Plätze aufgeräumt ${S.n} von ${S.v}`;$("placeLab").textContent=`Platz ${Math.min(S.n+1,S.v)} · Chaos`;
+  showWho();
+  showClock();
+}
+const MOODS=["🙂","😐","😒","😤","🤬"],GRIPE=["Ich hab um 10 einen Termin!","Ist das hier immer so?","Ich kann auch stehen. Aber nicht mehr lange.","Bei der Konkurrenz gibt es wenigstens Stühle.","Ich warte hier seit drei Quartalen.","Das schreibe ich in meine Bewertung."];
+function showWho(){
+  if(S.done){$("who").innerHTML="Alle Gäste sitzen. Ruhe im Konferenzraum.";return}
+  const step=Math.max(2,6-S.l*.5),m=Math.min(4,Math.floor(S.wait/step));
+  if(m>=3&&!S.gripe)S.gripe=pick(GRIPE);
+  const left=S.v-S.n-1;
+  $("who").innerHTML=`Wartet: <b>${S.who}</b> <span class="m${m>=4?" angry":""}">${MOODS[m]}</span>${m>=3?`<q>${S.gripe}</q>`:""}${left>0?`<span class="q2">In der Lobby warten noch ${left} weitere Gäste.</span>`:""}`;
+}
+function showClock(){
+  const lim=limitFor(S.l),used=S.t+S.pen,rem=lim-used;
+  clock.textContent=rem>=0?`Meeting in ${fmt(rem)}`:`${fmt(-rem)} zu spät`;
+  clock.className="clock"+(rem<0?" late":rem<=10?" warn":"");
+  $("meetbar").style.width=Math.max(0,rem/lim*100)+"%";
+}
+function tick(){if(S.done||!S.started)return;S.t++;S.wait++;showWho();showClock();if(S.t+S.pen===limitFor(S.l))msg.textContent="Das Meeting fängt an. Die Gäste stehen noch."}
+function startTimer(){clearInterval(timer);showClock();timer=setInterval(tick,1000)}
+function runData(){return {...S.run,t:S.t+S.pen,wrong:S.wrong,checked:S.n,saved:stamp()}}
+window.fbRun=()=>{try{return runData()}catch(e){return{}}};
+async function saveRun(){
+  if(!S)return;if(saving){again=true;return}saving=true;
+  try{await sbSaveRun(runData())}catch(e){}
+  saving=false;if(again){again=false;saveRun()}
+}
+function stars(){const lim=limitFor(S.l),u=S.t+S.pen;return u<=lim?3:u<=lim+20?2:1}
+function tone(f,d,type){try{const A=tone.A||(tone.A=new(window.AudioContext||window.webkitAudioContext)()),t=A.currentTime,o=A.createOscillator(),g=A.createGain();o.type=type||"triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(A.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function chime(){try{const A=tone.A||(tone.A=new(window.AudioContext||window.webkitAudioContext)()),t=A.currentTime;[523,659,784,1047].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain(),s=t+i*.13;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.13,s+.02);g.gain.exponentialRampToValueAtTime(.001,s+.6);o.connect(g).connect(A.destination);o.start(s);o.stop(s+.65)})}catch(e){}}
+const CALM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function common(){const b=new Set(S.badge.map(o=>o.s));return S.mine.find(o=>b.has(o.s)).s}
+
+function onTap(e){
+  const btn=e.target.closest(".sym");if(!btn||!S.started||S.done||lock)return;
+  const s=+btn.dataset.s;
+  if(s===common()){
+    lock=true;
+    document.querySelectorAll(`.sym[data-s="${s}"]`).forEach(b=>b.classList.add("hit"));
+    tone(880,.12);
+    const now=performance.now();S.run.times.push(Math.round((now-S.last)/100)/10);S.last=now;
+    S.n++;msg.textContent="";
+    setTimeout(()=>{
+      lock=false;
+      if(S.n>=S.v){won();return}
+      S.mine=S.badge;
+      S.badge=layout(newCard(S.k,S.mine),S.l);S.who=pick(VIS);S.wait=0;S.gripe="";render(true);
+    },CALM?80:260);
+  }else{
+    S.wrong++;S.pen+=PEN;tone(180,.18,"square");
+    btn.classList.add("bad");setTimeout(()=>btn.classList.remove("bad"),400);
+    const c=btn.closest(".card");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");
+    msg.textContent=pick(["Das gehört nicht auf den Wagen. Der Gast seufzt hörbar. (+3 s)","Falsches Teil. Jemand tippt demonstrativ auf seine Uhr. (+3 s)","Knapp daneben. Der Gast räuspert sich. (+3 s)","Nein, das war vom Meeting davor. (+3 s)"]);
+    showClock();
+  }
+}
+$("desk").addEventListener("click",onTap);
+
+function won(){
+  S.done=true;clearInterval(timer);const st=stars();render();chime();
+  $("desk").classList.add("fin");
+  S.run.solved=true;S.run.stars=st;saveRun();
+  const best=load("empfang-level",1);if(S.l+1>best)save("empfang-level",S.l+1);
+  $("wstars").textContent="★".repeat(st)+"☆".repeat(3-st);
+  $("wt").textContent=st===3?"Alle Gäste sitzen":"Alle sitzen, aber genervt";
+  $("wq").textContent=pick(st===3?QUOTES:LATE);
+  const avg=S.run.times.length?(S.run.times.reduce((a,b)=>a+b,0)/S.run.times.length).toFixed(1).replace(".",","):"–";
+  $("wstat").textContent=`${fmt(S.t+S.pen)} min · ${S.wrong} Fehler · ⌀ ${avg} s pro Besucher`;
+  setTimeout(()=>{$("win").classList.add("on");$("wnext").focus()},CALM?400:1500);
+}
+function leave(){if(S&&!S.done&&S.started&&S.n>0){S.run.abandoned=true;saveRun()}}
+function newGame(l){
+  leave();clearInterval(timer);$("desk").classList.remove("fin");fresh(l);sizeCards();render();
+  $("win").classList.remove("on");$("go").style.display="grid";
+  $("gobtn").textContent=l===1?"Empfang öffnen":`Stufe ${l} starten`;
+  msg.textContent="";$("ralf").innerHTML="<b>Flurfunk:</b> "+pick(RALF);
+}
+$("gobtn").onclick=()=>{$("go").style.display="none";if(innerWidth<560)document.querySelector(".bar").scrollIntoView({behavior:CALM?"auto":"smooth",block:"start"});S.started=true;S.last=performance.now();tone(660,.08);startTimer()};
+$("restart").onclick=()=>newGame(S.l);
+$("wnext").onclick=()=>newGame(S.l+1);
+$("desk").querySelectorAll(".card").forEach((c,i)=>c.style.setProperty("--d",(i*.15)+"s"));
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S&&S.n>0&&!S.done)saveRun()});
+addEventListener("resize",()=>{if(S){sizeCards();cb.innerHTML=cardHTML(S.badge,"b");cm.innerHTML=cardHTML(S.mine,"m")}});
+
+function start(data){
+  newGame(load("empfang-level",1));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>window.FB_GAME="empfang"</script><script src="supa.js"></script><script src="feedback.js"></script>
+</body>
+</html>
