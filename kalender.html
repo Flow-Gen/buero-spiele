@@ -36,6 +36,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(4vw,12px) 90px}
 @keyframes pop{from{transform:scale(.85)}}
 #tray{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;background:var(--card);border-radius:12px;min-height:70px}
 #tray .m{margin:0;font-size:11px}
+#rules{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:var(--soft);display:none}#rules b{color:var(--ink)}#rules ul{margin:4px 0 0;padding-left:18px}
 .m{touch-action:none}
 #cal .c.bad{background:light-dark(#ffe1dc,#3a1f1b)}
 .ghost{position:fixed;pointer-events:none;opacity:.9;z-index:50;margin:0;box-shadow:0 8px 20px rgba(0,0,0,.3)}
@@ -61,6 +62,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(4vw,12px) 90px}
 </div></header>
 <main>
   <div class="bar"><span>Offen: <b id="left">0</b> Termine</span><span>Zeit: <b id="time">0:00</b></span></div>
+  <div id="rules"></div>
   <div id="cal" role="grid" aria-label="Kalenderwoche"></div>
   <div id="tray" aria-label="Termine zum Einplanen"></div>
   <div class="tools"><button id="undo">↶ Rückgängig</button><button id="reset">Woche leeren</button></div>
@@ -74,10 +76,12 @@ main{max-width:640px;margin:0 auto;padding:16px max(4vw,12px) 90px}
 {
 const $=id=>document.getElementById(id);
 const DAYS=["Mo","Di","Mi","Do","Fr"];
-const LV=[{d:3,h:4,b:0,mw:2,mh:2},{d:5,h:4,b:1,mw:2,mh:2},{d:5,h:5,b:2,mw:3,mh:2},{d:5,h:6,b:2,mw:3,mh:3},{d:5,h:7,b:3,mw:3,mh:3},{d:5,h:8,b:4,mw:3,mh:4}];
+const LV=[{d:3,h:4,b:0,mw:2,mh:2},{d:5,h:4,b:1,mw:2,mh:2},{d:5,h:5,b:1,mw:3,mh:2,lunch:2},{d:5,h:6,b:1,mw:3,mh:3,lunch:3,sport:2,rules:["ralf"]},{d:5,h:7,b:1,mw:3,mh:3,lunch:3,sport:3,rules:["ralf","ws"]},{d:5,h:8,b:2,mw:3,mh:4,lunch:4,sport:3,rules:["ralf","ws","jf"]}];
 const BLOCK=["Mittag","Arzt","Weihnachts­feier 🎄","Urlaub 🏝","Zahnarzt","Kita","Glühwein ☕"];
 const COL=["#f6b38e","#9ec5ef","#cdb4ec","#f3d77a","#a8dcb5","#f4a6b8","#9fe0dc"];
 const NAMES={s:["Stand-up","1:1 mit Chef","Kurzer Call","Kaffee-Sync","Wichtel-Los"],t:["Jour fixe","Teammeeting","Feier-Orga","Kundencall","Review"],T:["Budget­planung","Strategie-Runde","Jahres­gespräch"],w:["Schulung","Messe","Roadshow","Audit"],W:["Workshop","Offsite","Jahres­abschluss","Weihnachts­markt-Ausflug"]};
+NAMES.R=["Ralfs spontane Ideenrunde","Ralf möchte kurz reden","Ralfs Brainstorming"];NAMES.S=["Prozess-Workshop","Teambuilding","Design-Thinking"];
+const COL2=["#f6b38e","#cdb4ec","#a8dcb5","#f4a6b8","#9fe0dc"];
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -87,6 +91,9 @@ let S=null,tick=null;
 function gen(cfg){
   for(let t=0;t<300;t++){
     const occ=Array.from({length:cfg.h},()=>Array(cfg.d).fill(0)),blocks=[],ps=[];
+    const days=()=>[0,1,2,3,4].slice(0,cfg.d).sort(()=>Math.random()-.5);
+    if(cfg.lunch)days().slice(0,cfg.lunch).forEach(c=>{occ[3][c]=1;blocks.push({r:3,c,n:"Pflicht-Mittag 🥪",fix:1})});
+    if(cfg.sport)days().slice(0,cfg.sport).forEach(c=>{const r=cfg.h-1;if(!occ[r][c]){occ[r][c]=1;blocks.push({r,c,n:pick(["Sport 🏃","Kita 🧒","Yoga 🧘"]),fix:1})}});
     for(let i=0;i<cfg.b;i++){const r=rnd(cfg.h),c=rnd(cfg.d);if(!occ[r][c]){occ[r][c]=1;blocks.push({r,c,n:pick(BLOCK)})}}
     for(let r=0;r<cfg.h;r++)for(let c=0;c<cfg.d;c++){
       if(occ[r][c])continue;
@@ -98,17 +105,25 @@ function gen(cfg){
     }
     const ones=ps.filter(p=>p.w*p.h==1).length;
     if(ps.length>=3&&ones<=Math.ceil(ps.length/5)){
-      ps.forEach((p,i)=>{p.id=i;p.col=COL[i%COL.length];p.n=pick(p.w>1?(p.h>1?NAMES.W:NAMES.w):p.h==1?NAMES.s:p.h==2?NAMES.t:NAMES.T)});
+      const rl=cfg.rules||[],pal=rl.length?COL2:COL;
+      ps.forEach((p,i)=>{p.id=i;p.col=pal[i%pal.length];p.n=pick(p.w>1?(p.h>1?NAMES.W:NAMES.w):p.h==1?NAMES.s:p.h==2?NAMES.t:NAMES.T)});
+      let ok=true;const free=()=>ps.filter(p=>!p.type);
+      if(rl.includes("ralf")){const ch=[];for(const p of free().sort(()=>Math.random()-.5)){if(ch.every(q=>p.sc>=q.sc+q.w||q.sc>=p.sc+p.w))ch.push(p);if(ch.length>=3)break}
+        if(ch.length<2)ok=false;else ch.forEach(p=>{p.type="ralf";p.col="#ff7a66";p.n="👔 "+pick(NAMES.R)})}
+      if(ok&&rl.includes("ws")){const c=free().filter(p=>p.h>=2&&p.sr+p.h<=3).slice(0,2);if(!c.length)ok=false;else c.forEach(p=>{p.type="ws";p.col="#8fc7f0";p.n="🛠 "+pick(NAMES.S)})}
+      if(ok&&rl.includes("jf")){const by={};free().forEach(p=>(by[p.sr]=by[p.sr]||[]).push(p));const g=Object.values(by).sort((a,b)=>b.length-a.length)[0]||[];if(g.length<2)ok=false;else g.slice(0,3).forEach(p=>{p.type="jf";p.col="#f3d77a";p.n="🔁 Jour fixe"})}
+      if(!ok)continue;
       for(let i=ps.length-1;i>0;i--){const j=rnd(i+1);[ps[i],ps[j]]=[ps[j],ps[i]]}
-      return {blocks,ps};
+      return {blocks,ps,rules:rl};
     }
   }
+  return (cfg.rules&&cfg.rules.length)?gen({...cfg,rules:[]}):null;
 }
 
 function start(n){
   const cfg=LV[Math.min(n,LV.length)-1]||LV[0];
-  const g=gen(n>LV.length?{...cfg,b:5}:cfg);
-  S={nc:0,n,cfg,blocks:g.blocks,ps:g.ps,place:{},hist:[],sel:null,t0:0,t:0,moves:0,removed:0,done:false,
+  const g=gen(n>LV.length?{...cfg,b:3}:cfg);
+  S={nc:0,n,cfg,blocks:g.blocks,ps:g.ps,rules:g.rules||[],place:{},hist:[],sel:null,t0:0,t:0,moves:0,removed:0,done:false,
      run:{game:"kalender",id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,level:n,pieces:g.ps.length,started:stamp(),solved:false,abandoned:false,stars:0,t:0}};
   clearInterval(tick);$("time").textContent="0:00";$("win").classList.remove("on");
   $("lvl").textContent="Woche "+n;render();
@@ -120,6 +135,14 @@ function grid(){
   return o;
 }
 function fits(o,p,r,c){if(r<0||c<0||r+p.h>S.cfg.h||c+p.w>S.cfg.d)return false;for(let y=r;y<r+p.h;y++)for(let x=c;x<c+p.w;x++)if(o[y][x]!=-1)return false;return true}
+function why(o,p,r,c){
+  if(!fits(o,p,r,c))return "Doppelbuchung! Da passt "+p.n+" nicht hin.";
+  const oth=S.ps.filter(q=>q.id!==p.id&&q.id in S.place);
+  if(p.type=="ralf"&&oth.some(q=>q.type=="ralf"&&c<S.place[q.id].c+q.w&&S.place[q.id].c<c+p.w))return "Ralf hat an dem Tag schon einen Termin. Zwei auf einmal verkraftet keiner.";
+  if(p.type=="ws"&&r+p.h>3)return "Workshops nur vormittags. Nachmittags ist Ralf müde. Hat er angeordnet.";
+  if(p.type=="jf"&&oth.some(q=>q.type=="jf"&&S.place[q.id].r!==r))return "Jour fixe heißt: immer dieselbe Uhrzeit. Hat Ralf angeordnet.";
+  return null;
+}
 function mEl(p,tray){
   const e=document.createElement("button");e.className="m";e.style.background=p.col;e.textContent=p.n;
   e.setAttribute("aria-label",p.n+", "+p.w+(p.w>1?" Tage":" Tag")+", "+p.h+(p.h>1?" Stunden":" Stunde"));
@@ -139,13 +162,19 @@ function render(){
     for(let c=0;c<d;c++){
       if(o[r][c]==-2)continue;
       const e=document.createElement("button");e.className="c";e.setAttribute("aria-label",DAYS[c]+" "+(9+r)+" Uhr");
-      if(sel&&fits(o,sel,r,c))e.classList.add("ok");
+      if(sel&&!why(o,sel,r,c))e.classList.add("ok");
       e.dataset.r=r;e.dataset.c=c;e.onclick=()=>tap(r,c);add(e,r,c);
     }
   }
   S.blocks.forEach(b=>{const e=document.createElement("div");e.className="bl";e.textContent=b.n;add(e,b.r,b.c)});
   for(const id in S.place){const p=S.ps.find(q=>q.id==id),a=S.place[id],e=mEl(p);if(S.last==id)e.classList.add("pop");e.onclick=()=>unplace(+id);add(e,a.r,a.c,p.w,p.h)}
   S.last=null;
+  const ru=$("rules"),L=[];
+  if(S.blocks.some(b=>b.fix))L.push("Mittag, Sport und Kita sind gesetzt. Frag nicht, hat Ralf angeordnet.");
+  if(S.rules.includes("ralf"))L.push("👔 Ralf-Termine nie am selben Tag. Mehr Ralf an einem Tag verträgt das Büro nicht.");
+  if(S.rules.includes("ws"))L.push("🛠 Workshops nur vormittags. Danach ist Ralf beim Mittag.");
+  if(S.rules.includes("jf"))L.push("🔁 Jour fixe immer zur selben Uhrzeit. Ralf hat nachgesehen: Es ist immer derselbe Raum.");
+  ru.style.display=L.length?"block":"none";ru.innerHTML=L.length?"<b>📜 Neue Hausordnung</b><ul>"+L.map(x=>"<li>"+x+"</li>").join("")+"</ul>":"";
   const tr=$("tray");tr.innerHTML="";S.ps.filter(p=>!(p.id in S.place)).forEach(p=>tr.appendChild(mEl(p,true)));
   $("left").textContent=tr.children.length;
 }
@@ -154,12 +183,12 @@ function tap(r,c){
   if(S.done)return;
   const p=S.ps.find(q=>q.id===S.sel);
   if(!p){$("hint").textContent="Erst einen Termin unten antippen, dann hier die Stelle.";$("tray").classList.remove("shake");void $("tray").offsetWidth;$("tray").classList.add("shake");return}
-  const o=grid();
-  for(let dy=0;dy<p.h;dy++)for(let dx=0;dx<p.w;dx++)if(fits(o,p,r-dy,c-dx)){
+  const o=grid();let msg="Doppelbuchung! Da passt "+p.n+" nicht hin.";
+  for(let dy=0;dy<p.h;dy++)for(let dx=0;dx<p.w;dx++){const w=why(o,p,r-dy,c-dx);if(!w){
     startClock();S.place[p.id]={r:r-dy,c:c-dx};S.hist.push(p.id);S.moves++;S.last=p.id;S.sel=null;render();check();return;
-  }
+  }if(fits(o,p,r-dy,c-dx))msg=w}
   const cal=$("cal");cal.classList.remove("shake");void cal.offsetWidth;cal.classList.add("shake");
-  $("hint").textContent="Doppelbuchung! Da passt "+p.n+" nicht hin.";
+  $("hint").textContent=msg;
 }
 function unplace(id){if(S.done||Date.now()-S.nc<400)return;delete S.place[id];S.hist=S.hist.filter(x=>x!==id);S.removed++;S.sel=id;render()}
 let D=null;
@@ -181,20 +210,21 @@ addEventListener("pointermove",ev=>{
   ev.preventDefault();
   D.g.style.left=(ev.clientX-(D.dx+.5)*D.cw)+"px";D.g.style.top=(ev.clientY-(D.dy+.5)*D.ch)+"px";
   document.querySelectorAll("#cal .c.ok,#cal .c.bad").forEach(e=>e.classList.remove("ok","bad"));
-  const t=target(ev.clientX,ev.clientY);if(!t)return;const ok=fits(D.o,D.p,t.r,t.c);
+  const t=target(ev.clientX,ev.clientY);if(!t)return;const w=why(D.o,D.p,t.r,t.c),ok=!w;if(w)$("hint").textContent=w;
   document.querySelectorAll("#cal .c").forEach(e=>{const r=+e.dataset.r,c=+e.dataset.c;if(r>=t.r&&r<t.r+D.p.h&&c>=t.c&&c<t.c+D.p.w)e.classList.add(ok?"ok":"bad")});
 },{passive:false});
 function drop(ev,cancel){
   if(!D)return;const d=D;D=null;if(!d.moved)return;
   d.g.remove();S.nc=Date.now();const id=d.p.id,was=S.place[id];
   const t=cancel?null:target(ev.clientX,ev.clientY,d);
-  if(t&&fits(d.o,d.p,t.r,t.c)){
+  const w=t?why(d.o,d.p,t.r,t.c):null;
+  if(t&&!w){
     if(was&&was.r==t.r&&was.c==t.c){render();return}
     if(was)S.removed++;else S.hist.push(id);
     S.place[id]=t;S.moves++;S.last=id;S.sel=null;render();check();return;
   }
   if(!t&&was&&!cancel){delete S.place[id];S.hist=S.hist.filter(x=>x!==id);S.removed++;render();return}
-  render();if(t){const cal=$("cal");cal.classList.remove("shake");void cal.offsetWidth;cal.classList.add("shake");$("hint").textContent="Doppelbuchung! Da passt "+d.p.n+" nicht hin."}
+  render();if(t){const cal=$("cal");cal.classList.remove("shake");void cal.offsetWidth;cal.classList.add("shake");$("hint").textContent=w}
 }
 addEventListener("pointerup",ev=>drop(ev,false));addEventListener("pointercancel",ev=>drop(ev,true));
 function check(){
