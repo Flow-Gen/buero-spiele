@@ -36,6 +36,9 @@ main{max-width:640px;margin:0 auto;padding:16px max(4vw,12px) 90px}
 @keyframes pop{from{transform:scale(.85)}}
 #tray{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;background:var(--card);border-radius:12px;min-height:70px}
 #tray .m{margin:0;font-size:11px}
+.m{touch-action:none}
+#cal .c.bad{background:light-dark(#ffe1dc,#3a1f1b)}
+.ghost{position:fixed;pointer-events:none;opacity:.9;z-index:50;margin:0;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 #tray .m.sel{outline:3px solid var(--coral);outline-offset:2px}
 #tray:empty::after{content:"Alles eingeplant.";color:var(--soft);font-size:14px}
 .tools{display:flex;gap:8px;margin-top:12px}
@@ -61,7 +64,7 @@ main{max-width:640px;margin:0 auto;padding:16px max(4vw,12px) 90px}
   <div id="cal" role="grid" aria-label="Kalenderwoche"></div>
   <div id="tray" aria-label="Termine zum Einplanen"></div>
   <div class="tools"><button id="undo">↶ Rückgängig</button><button id="reset">Woche leeren</button></div>
-  <p class="hint" id="hint">Tippe einen Termin an und dann die Stelle im Kalender. Breite = Tage, Höhe = Stunden. Tippe einen eingeplanten Termin an, um ihn zurückzulegen.</p>
+  <p class="hint" id="hint">Zieh einen Termin mit dem Finger in den Kalender, oder tippe ihn an und dann die Stelle. Breite = Tage, Höhe = Stunden. Eingeplante Termine kannst du verschieben, oder rausziehen bzw. antippen, um sie zurückzulegen.</p>
 </main>
 <div id="win" role="dialog" aria-modal="true" aria-labelledby="wt"><div>
   <h2 id="wt">Woche steht!</h2><div class="st" id="stars"></div><p id="wtx"></p>
@@ -105,7 +108,7 @@ function gen(cfg){
 function start(n){
   const cfg=LV[Math.min(n,LV.length)-1]||LV[0];
   const g=gen(n>LV.length?{...cfg,b:5}:cfg);
-  S={n,cfg,blocks:g.blocks,ps:g.ps,place:{},hist:[],sel:null,t0:0,t:0,moves:0,removed:0,done:false,
+  S={nc:0,n,cfg,blocks:g.blocks,ps:g.ps,place:{},hist:[],sel:null,t0:0,t:0,moves:0,removed:0,done:false,
      run:{game:"kalender",id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,level:n,pieces:g.ps.length,started:stamp(),solved:false,abandoned:false,stars:0,t:0}};
   clearInterval(tick);$("time").textContent="0:00";$("win").classList.remove("on");
   $("lvl").textContent="Woche "+n;render();
@@ -120,8 +123,9 @@ function fits(o,p,r,c){if(r<0||c<0||r+p.h>S.cfg.h||c+p.w>S.cfg.d)return false;fo
 function mEl(p,tray){
   const e=document.createElement("button");e.className="m";e.style.background=p.col;e.textContent=p.n;
   e.setAttribute("aria-label",p.n+", "+p.w+(p.w>1?" Tage":" Tag")+", "+p.h+(p.h>1?" Stunden":" Stunde"));
+  e.addEventListener("pointerdown",ev=>down(ev,p,tray));
   if(tray){e.style.width=(p.w*54)+"px";e.style.height=(p.h*30)+"px";if(S.sel===p.id)e.classList.add("sel");
-    e.onclick=()=>{S.sel=S.sel===p.id?null:p.id;render()}}
+    e.onclick=()=>{if(Date.now()-S.nc<400)return;S.sel=S.sel===p.id?null:p.id;render()}}
   return e;
 }
 function render(){
@@ -136,7 +140,7 @@ function render(){
       if(o[r][c]==-2)continue;
       const e=document.createElement("button");e.className="c";e.setAttribute("aria-label",DAYS[c]+" "+(9+r)+" Uhr");
       if(sel&&fits(o,sel,r,c))e.classList.add("ok");
-      e.onclick=()=>tap(r,c);add(e,r,c);
+      e.dataset.r=r;e.dataset.c=c;e.onclick=()=>tap(r,c);add(e,r,c);
     }
   }
   S.blocks.forEach(b=>{const e=document.createElement("div");e.className="bl";e.textContent=b.n;add(e,b.r,b.c)});
@@ -157,7 +161,42 @@ function tap(r,c){
   const cal=$("cal");cal.classList.remove("shake");void cal.offsetWidth;cal.classList.add("shake");
   $("hint").textContent="Doppelbuchung! Da passt "+p.n+" nicht hin.";
 }
-function unplace(id){if(S.done)return;delete S.place[id];S.hist=S.hist.filter(x=>x!==id);S.removed++;S.sel=id;render()}
+function unplace(id){if(S.done||Date.now()-S.nc<400)return;delete S.place[id];S.hist=S.hist.filter(x=>x!==id);S.removed++;S.sel=id;render()}
+let D=null;
+function cellAt(x,y){const e=document.elementsFromPoint(x,y).find(e=>e.classList&&e.classList.contains("c"));return e?{r:+e.dataset.r,c:+e.dataset.c}:null}
+function gridWithout(id){const o=grid();for(const row of o)for(let i=0;i<row.length;i++)if(row[i]===id)row[i]=-1;return o}
+function down(ev,p,tray){
+  if(S.done||ev.button>0)return;const rc=ev.currentTarget.getBoundingClientRect();
+  D={p,tray,el:ev.currentTarget,x0:ev.clientX,y0:ev.clientY,moved:false,
+     dx:Math.min(p.w-1,Math.floor((ev.clientX-rc.left)/rc.width*p.w)),dy:Math.min(p.h-1,Math.floor((ev.clientY-rc.top)/rc.height*p.h))};
+  try{D.el.setPointerCapture(ev.pointerId)}catch(e){}
+}
+function target(x,y,d=D){const a=cellAt(x,y);return a?{r:a.r-d.dy,c:a.c-d.dx}:null}
+addEventListener("pointermove",ev=>{
+  if(!D)return;
+  if(!D.moved){if(Math.hypot(ev.clientX-D.x0,ev.clientY-D.y0)<8)return;
+    D.moved=true;const c0=document.querySelector("#cal .c").getBoundingClientRect();D.cw=c0.width+2;D.ch=c0.height+2;
+    const g=D.el.cloneNode(true);g.classList.add("ghost");g.classList.remove("sel","pop");g.style.width=(D.p.w*D.cw-2)+"px";g.style.height=(D.p.h*D.ch-2)+"px";
+    document.body.appendChild(g);D.g=g;D.el.style.opacity=".3";D.o=gridWithout(D.p.id);startClock()}
+  ev.preventDefault();
+  D.g.style.left=(ev.clientX-(D.dx+.5)*D.cw)+"px";D.g.style.top=(ev.clientY-(D.dy+.5)*D.ch)+"px";
+  document.querySelectorAll("#cal .c.ok,#cal .c.bad").forEach(e=>e.classList.remove("ok","bad"));
+  const t=target(ev.clientX,ev.clientY);if(!t)return;const ok=fits(D.o,D.p,t.r,t.c);
+  document.querySelectorAll("#cal .c").forEach(e=>{const r=+e.dataset.r,c=+e.dataset.c;if(r>=t.r&&r<t.r+D.p.h&&c>=t.c&&c<t.c+D.p.w)e.classList.add(ok?"ok":"bad")});
+},{passive:false});
+function drop(ev,cancel){
+  if(!D)return;const d=D;D=null;if(!d.moved)return;
+  d.g.remove();S.nc=Date.now();const id=d.p.id,was=S.place[id];
+  const t=cancel?null:target(ev.clientX,ev.clientY,d);
+  if(t&&fits(d.o,d.p,t.r,t.c)){
+    if(was&&was.r==t.r&&was.c==t.c){render();return}
+    if(was)S.removed++;else S.hist.push(id);
+    S.place[id]=t;S.moves++;S.last=id;S.sel=null;render();check();return;
+  }
+  if(!t&&was&&!cancel){delete S.place[id];S.hist=S.hist.filter(x=>x!==id);S.removed++;render();return}
+  render();if(t){const cal=$("cal");cal.classList.remove("shake");void cal.offsetWidth;cal.classList.add("shake");$("hint").textContent="Doppelbuchung! Da passt "+d.p.n+" nicht hin."}
+}
+addEventListener("pointerup",ev=>drop(ev,false));addEventListener("pointercancel",ev=>drop(ev,true));
 function check(){
   if(Object.keys(S.place).length<S.ps.length)return;
   S.done=true;clearInterval(tick);S.t=S.t0?(Date.now()-S.t0)/1000:0;
