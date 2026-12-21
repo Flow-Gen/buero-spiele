@@ -54,6 +54,7 @@ main{max-width:1000px;margin:0 auto;padding:20px max(5vw,16px) 40px;display:grid
 .slot{background:#f1e6d4;border:0;border-radius:10px;padding:6px 5px;min-height:200px;display:flex;flex-direction:column-reverse;gap:4px;justify-content:flex-start;box-shadow:inset 0 6px 10px rgba(0,0,0,.18);transition:transform .12s}
 .slot.sel{transform:translateY(-8px);box-shadow:inset 0 6px 10px rgba(0,0,0,.18),0 0 0 3px var(--coral)}
 .slot.done{background:#dff0d8}
+.slot.hop{animation:hop .6s ease both}
 .l{height:42px;border-radius:6px;position:relative;display:grid;place-items:center;font:700 14px/1 "Inter Tight",sans-serif;color:rgba(0,0,0,.6);box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .l::before{content:"";position:absolute;left:0;right:0;top:0;height:58%;background:linear-gradient(to top right,transparent calc(50% - 1.5px),rgba(255,255,255,.8) 50%,transparent calc(50% + 1.5px)) left/50% 100% no-repeat,linear-gradient(to top left,transparent calc(50% - 1.5px),rgba(255,255,255,.8) 50%,transparent calc(50% + 1.5px)) right/50% 100% no-repeat}
 .cell{display:flex;flex-direction:column;min-width:0}
@@ -116,6 +117,7 @@ aside{display:grid;gap:16px}
 .win.on>div{animation:rise .5s cubic-bezier(.2,.9,.3,1.25) both}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{opacity:0;transform:translateY(48px) scale(.95)}to{opacity:1;transform:none}}
+.dn.pop{animation:fadeUp .45s ease both;font-weight:700}
 @keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-12px) scale(1.06)}70%{transform:translateY(2px)}100%{transform:none}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .fin .slot{animation:hop .55s ease both;animation-delay:var(--d)}
@@ -215,12 +217,15 @@ function fresh(l){
 function legend(){
   $("legend").innerHTML=DEPTS.slice(0,colorsFor(S.l)).map(d=>`<span><i style="background:${d[1]}"></i>${d[0]}</span>`).join("");
 }
+let justDone=[];
+function fullSlots(st){return st.map((t,i)=>t.length===CAP&&topRun(t)===CAP?i:-1).filter(i=>i>=0)}
+function ding(){try{const A=new(window.AudioContext||window.webkitAudioContext)(),t=A.currentTime;[784,988].forEach((f,k)=>{const o=A.createOscillator(),g=A.createGain(),s0=t+k*.09;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.12,s0);g.gain.exponentialRampToValueAtTime(.001,s0+.3);o.connect(g).connect(A.destination);o.start(s0);o.stop(s0+.32)})}catch(e){}}
 function render(){
   $("lvl").textContent=`Stufe ${S.l}`;
   rack.style.gridTemplateColumns=`repeat(${Math.min(S.s.length,innerWidth<520?5:9)},minmax(0,1fr))`;
   rack.innerHTML=S.s.map((t,i)=>{
-    const run=topRun(t),done=t.length===CAP&&run===CAP;
-    return `<div class="cell" style="--d:${(i*0.12).toFixed(2)}s"><button class="slot${i===sel?" sel":""}${done?" done":""}" id="s${i}" data-i="${i}" aria-label="Fach ${i+1}, ${t.length} Briefe">${t.map((c,k)=>`<span class="l${i===sel&&k>=t.length-run?" up":""}" style="background:${DEPTS[c][1]}"></span>`).join("")}</button><span class="dn">${done?DEPTS[t[0]][0]:""}</span></div>`;
+    const run=topRun(t),done=t.length===CAP&&run===CAP,fresh=justDone.includes(i);
+    return `<div class="cell" style="--d:${(i*0.12).toFixed(2)}s"><button class="slot${i===sel?" sel":""}${done?" done":""}${fresh?" hop":""}" id="s${i}" data-i="${i}" aria-label="Fach ${i+1}, ${t.length} Briefe">${t.map((c,k)=>`<span class="l${i===sel&&k>=t.length-run?" up":""}" style="background:${DEPTS[c][1]}"></span>`).join("")}</button><span class="dn${fresh?" pop":""}">${done?DEPTS[t[0]][0]+(fresh?" ✓":""):""}</span></div>`;
   }).join("");
   $("undo").disabled=!S.undo.length||S.done;
   showClock();
@@ -263,7 +268,11 @@ rack.addEventListener("click",e=>{
   if(sel===i){sel=-1;render();return}
   if(canMove(S.s,sel,i)){
     S.undo.push(S.s.map(t=>t.slice()));
-    doMove(S.s,sel,i);S.moves++;sel=-1;render();
+    const before=fullSlots(S.s);
+    doMove(S.s,sel,i);S.moves++;sel=-1;
+    justDone=fullSlots(S.s).filter(k=>!before.includes(k));
+    if(justDone.length){ding();try{navigator.vibrate&&navigator.vibrate([15,40,15])}catch(e){}setTimeout(()=>{justDone=[];render()},700)}
+    render();
     if(solved(S.s))won();
     else if(deadEnd(S.s)){S.run.deadEnds=(S.run.deadEnds||0)+1;msg.textContent="Sackgasse! Von hier aus geht es nicht mehr weiter. Tippe auf „Rückgängig“.";$("undo").classList.add("pulse")}
     else{$("undo").classList.remove("pulse");if(msg.textContent.startsWith("Sackgasse"))msg.textContent="Tippe ein Fach an, dann das Ziel-Fach."}
