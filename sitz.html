@@ -78,7 +78,7 @@ main{max-width:1000px;margin:0 auto;padding:20px max(5vw,16px) 40px;display:grid
   <section aria-label="Spielfeld">
     <p class="ralf" id="ralf" aria-live="polite"></p>
     <div class="bar">
-      <div class="msg" id="msg">Tippe einmal für ein Kreuz, zweimal für einen Mitarbeiter.</div>
+      <div class="msg" id="msg">Tippe einmal für ein Kreuz (hier sitzt niemand), zweimal für einen Mitarbeiter. Tipp: Starte dort, wo in einer Reihe, Spalte oder einem Team nur ein Feld frei ist.</div>
       <div class="clock" id="clock" aria-live="off">Meeting in 1:30</div>
     </div>
     <div class="meet" id="meet" aria-hidden="true"><i id="meetbar"></i></div>
@@ -112,7 +112,7 @@ aside{display:grid;gap:16px}
         <li>Jedes farbige Team bekommt genau einen Platz.</li>
         <li>Niemand sitzt direkt neben einem anderen, auch nicht schräg. Sonst gibt es Streit.</li>
       </ol>
-      <p class="note">Das Meeting beginnt nach 1:00 (5×5), 2:00 (7×7) oder 4:00 Minuten (7×7 schwer). Rechtzeitig fertig gibt drei Sterne, bis eine Minute zu spät zwei, danach einen. Nur als Praktikant zeigt das Spiel Streit sofort rot an; ab Sachbearbeiter prüft es erst, wenn alle Plätze besetzt sind.</p>
+      <p class="note">Das Meeting beginnt nach 1:30 (5×5), 2:00 (7×7) oder 4:00 Minuten (7×7 schwer). Rechtzeitig fertig gibt drei Sterne, bis eine Minute zu spät zwei, danach einen. Nur als Praktikant zeigt das Spiel Streit sofort rot an; ab Sachbearbeiter prüft es erst, wenn alle Plätze besetzt sind.</p>
     </div>
     <div class="stats" aria-label="Deine Bestzeiten">
       <div><b id="b5">–</b><span>Bestzeit 5×5</span></div>
@@ -380,9 +380,11 @@ function rate(n,reg){
 }
 
 // Nächster Denkschritt aus dem Stand, den der Spieler schon richtig gelegt hat.
-function nextHint(n,reg,correctQueens){
+function nextHint(n,reg,correctQueens,correctCrosses){
   const B=make(n,reg),st=fresh(B);
   for(const q of correctQueens){place(B,st,q,false);if(!valid(B,st))return null}
+  // Kreuze, die der Spieler schon richtig gesetzt hat, zählen als erledigt: kein Tipp wiederholt sich.
+  for(const x of correctCrosses||[])st.cand[x]=0;
   if(st.qs.length===n)return null;
   return findStep(B,st,4)||probe(B,st);
 }
@@ -394,7 +396,7 @@ function pickLevel(lv){
   // Stufe = welche Techniken ein Rätsel braucht. Der Generator sucht, bis das Rätsel passt.
   const n=lv===9?7:lv;
   const fits=r=>{const c=r.counts,lines=(c.regLine||0)+(c.lineReg||0);
-    if(lv===5)return r.maxTier<=2;
+    if(lv===5)return !(c.nachbar||c.vorausschau||c.probe||c.sub)&&r.steps[0]&&r.steps[0].tech==="single";
     if(lv===7)return r.maxTier===2&&(c.nachbar||0)>=1&&lines>=2;
     return r.maxTier>=3};
   let best=null,bt=-1;
@@ -518,7 +520,7 @@ function setCell(i,v,rec=true){
   if(rec)undo.push([i,S.cells[i]]);
   S.cells[i]=v;
 }
-const LIMIT={5:60,7:120,9:240};
+const LIMIT={5:90,7:120,9:240};
 function showClock(){
   const lim=LIMIT[S.lv],rem=lim-S.t;
   clock.textContent=rem>=0?`Meeting in ${fmt(rem)}`:`${fmt(-rem)} zu spät`;
@@ -594,8 +596,9 @@ $("wup").onclick=()=>newGame(S.lv===5?7:9);
 for(const b of document.querySelectorAll("#lv button"))b.onclick=()=>newGame(+b.dataset.n);
 function mentorStep(){
   const n=S.n,good=[];
-  S.cells.forEach((v,i)=>{if(v===2&&S.sol[Math.floor(i/n)]===i%n)good.push(i)});
-  return Logic.nextHint(n,S.reg,good);
+  const xs=[];
+  S.cells.forEach((v,i)=>{if(v===2&&S.sol[Math.floor(i/n)]===i%n)good.push(i);if(v===1&&S.sol[Math.floor(i/n)]!==i%n)xs.push(i)});
+  return Logic.nextHint(n,S.reg,good,xs);
 }
 function markCells(list){list.forEach(i=>$("c"+i)?.classList.add("hint"))}
 $("hint").onclick=()=>{
