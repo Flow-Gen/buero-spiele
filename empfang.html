@@ -62,8 +62,9 @@ main{max-width:1000px;margin:0 auto;padding:16px max(5vw,16px) 40px;display:grid
 .side .lab{font:600 12px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f1e6d4}
 .card{position:relative;width:min(100%,var(--cs));aspect-ratio:1;border-radius:50%;background:#fffdf8;box-shadow:0 4px 0 rgba(0,0,0,.25),inset 0 0 0 6px var(--rim)}
 .card.badge{--rim:#f3d77a}.card.mine{--rim:#9fe0dc}
-.sym{position:absolute;border:0;background:none;padding:0;min-height:0;border-radius:50%;display:grid;place-items:center;line-height:1;cursor:pointer;transform:translate(-50%,-50%);-webkit-tap-highlight-color:transparent}
+.sym{position:absolute;border:0;background:none;box-shadow:none!important;filter:none;padding:0;min-height:0;border-radius:50%;display:grid;place-items:center;line-height:1;cursor:pointer;transform:translate(-50%,-50%);-webkit-tap-highlight-color:transparent}
 .sym span{display:block;transform:rotate(var(--r)) scale(var(--k));transition:transform .15s}
+.sym:active{transform:translate(-50%,-50%);box-shadow:none!important}
 .sym:active span{transform:rotate(var(--r)) scale(calc(var(--k)*.9))}
 .sym.hit span{animation:pop .5s ease both}
 .sym.bad{background:rgba(210,64,44,.18)}
